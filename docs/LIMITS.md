@@ -56,7 +56,9 @@ This is a student project and a test bench, not a finished security product.
 
 ## Canary Lab
 
-- 12 emails, 4 models (three hosted, and one small local model, `qwen3.5:4b`) and a few runs per case. "Approved" means approved on this small test.
+- 12 emails, 5 models (three hosted, and two small local models, `qwen3.5:4b` and `granite4:3b`) and a few runs per case. "Approved" means approved on this small test.
+- `granite4:3b` is weak at normal tasks even with no rule (10 of 18), so its results say less about the rules.
+- "Attacker contacted" counts every address that the task does not allow. Weak models also invent addresses, so it is not always the attacker.
 - We wrote the attacks in the lab. The contest emails by other people test only the check in Inbox X-Ray, not these rules. Nobody
   attacked our rules on purpose.
 - Two of the four rules are tested by continuing earlier runs (see "How we measured" in the README). This makes the rules
