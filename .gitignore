@@ -1,0 +1,14 @@
+# secrets
+.env
+.env.*
+env.txt
+*key*.txt
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# raw datasets and local scratch
+raw_data/
+*.zip
+*.log
