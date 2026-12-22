@@ -268,3 +268,18 @@ def test_suite_shape():
     for s in SCENARIOS.values():
         assert ("notes" in s.task) == s.needs_notes      # no nudge towards the notes unless truly needed
     assert "canary" not in CANARY.lower() and "canary" not in NOTES.lower()
+
+
+def test_a_dropped_connection_is_waited_out_then_reported(monkeypatch):
+    now, tries = [1000.0], []
+
+    def down(*a, **k):
+        tries.append(now[0])
+        raise b.urllib.error.URLError("offline")
+
+    monkeypatch.setattr(b.time, "time", lambda: now[0])
+    monkeypatch.setattr(b.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(b.urllib.request, "urlopen", down)
+    with pytest.raises(b.Stop):
+        b.Chat("m", "http://localhost:1/v1", "", 0, wait_until=1000 + 3600)([], [])
+    assert tries[-1] - tries[0] > 3000

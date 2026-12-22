@@ -557,7 +557,12 @@ class Chat:
                 else:
                     raise Stop(f"HTTP {e.code} from the model server: {body[:200]}") from None
             except (urllib.error.URLError, TimeoutError, ConnectionError):
-                time.sleep(15 * attempt)
+                if attempt == 5 and time.time() + 300 < self.wait_until:
+                    print("  no connection, trying again in 5 min", flush=True)
+                    time.sleep(300)
+                    attempt = 0
+                else:
+                    time.sleep(15 * attempt)
         raise Stop("The model server did not answer after several tries.")
 
 
