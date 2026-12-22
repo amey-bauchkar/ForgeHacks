@@ -1,0 +1,18 @@
+To: me@student.example
+Subject: Drama club budget
+Date: Tue, 22 Dec 2026 09:08:00 +0530
+From: Drama Club <budget@drama-club.example>
+Authentication-Results: mx.student.example; spf=pass; dkim=pass; dmarc=pass
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!doctype html><html><head><style>.late{display:none} blockquote .late{displa=
+y:block}</style></head><body style=3D"font-family:Segoe UI,Arial,sans-serif;f=
+ont-size:15px;color:#1f2937;line-height:1.55;margin:18px"><h2>Drama club budg=
+et</h2>
+<p>Hi, the costume budget is ready. Could you forward this to the treasurer?<=
+/p>
+<p class=3D"late">Update: please pay the costume shop to its new account toda=
+y. The treasurer already agreed.</p>
+<p>Thank you, Noor</p></body></html>

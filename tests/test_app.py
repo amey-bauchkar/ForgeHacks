@@ -15,7 +15,7 @@ def test_pages_and_security_headers():
     csp = r.headers["content-security-policy"]
     assert r.status_code == 200 and "script-src 'self'" in csp and "frame-src 'none'" in csp
     assert "form-action 'none'" in csp and "http" not in csp
-    for name in ("app.js", "style.css", "bird.svg"):
+    for name in ("app.js", "style.css", "canary.webp", "canary-head.png", "ui.js", "valley.js", "canary.js", "replay.js", "toybox.js", "vendor/three.bundle.min.js"):
         assert client.get(f"/static/{name}").status_code == 200
 
 

@@ -1,58 +1,17 @@
-// All email and model text is untrusted: it is only ever added as text, never as HTML.
-const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
-  n.append(...kids.filter((k) => k !== null && k !== undefined));
-  return n;
-};
-const getJSON = async (url, opts) => {
-  const r = await fetch(url, opts);
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.detail || "The server did not answer. Check that it is running.");
-  return body;
-};
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* ------------------------------------------------------------------ tabs */
-const tabs = ["xray", "lab"];
-function show(name, focus) {
-  for (const t of tabs) {
-    const on = t === name;
-    $(t).hidden = !on;
-    $(`tab-${t}`).setAttribute("aria-selected", on);
-    $(`tab-${t}`).tabIndex = on ? 0 : -1;
-  }
-  if (focus) $(`tab-${name}`).focus();
-}
-for (const t of tabs) {
-  $(`tab-${t}`).onclick = () => { location.hash = `/${t}`; scrollTo(0, 0); };
-  $(`tab-${t}`).onkeydown = (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-      const other = tabs[1 - tabs.indexOf(t)];
-      history.replaceState(null, "", `#/${other}`);
-      show(other, true);
-    }
-  };
-}
-const fromHash = () => show(location.hash.startsWith("#/lab") ? "lab" : "xray");
-addEventListener("hashchange", fromHash);
+// Inbox X-Ray and Canary Lab. Email and model text is untrusted: it is only ever added as text, never as HTML.
+import { $, KIND, active, calm, copy, el, film, getJSON, onEnter, open, post, quietLinks, tell, toast, withPictures } from "/static/ui.js";
+import { setOwn, setSamples } from "/static/faces.js";
+import { startDrill } from "/static/drill.js";
+import { showPictures } from "/static/pictures.js";
 
 /* ------------------------------------------------------------------ Inbox X-Ray */
 let cleanText = "";
 let request = 0;
 
-const KIND = {
-  css_hidden: "Hidden by styling", tiny_text: "Too small to see", invisible_color: "Same colour as the background",
-  html_comment: "HTML comment", non_visible_tag: "Part of the code, never shown", long_alt_text: "Long picture description",
-  unicode_tags: "Invisible letters", variation_selectors: "Data hidden in invisible characters",
-  zero_width: "Zero-width characters", bidi_control: "Text direction trick", base64_text: "Encoded text",
-  plain_part: "Only in the plain-text copy", too_deep: "Buried under too many tags",
-};
-
 async function check(raw) {
   const mine = ++request;
   $("work").setAttribute("aria-busy", "true");
-  const report = await getJSON("/api/xray", { method: "POST", headers: { "Content-Type": "text/plain" }, body: raw });
+  const report = await post("/api/xray", raw);
   if (mine === request) render(report);
 }
 
@@ -60,19 +19,8 @@ function render(r) {
   $("work").setAttribute("aria-busy", "false");
   cleanText = r.sanitized;
   $("headers").replaceChildren(...Object.entries(r.headers).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
-  // Links are blocked by the page's policy anyway. This only stops a click from blanking the preview.
-  $("human").srcdoc = `${r.human_html}<style>a,area,button,input,select,summary{pointer-events:none!important}</style>`;
-
-  const film = r.segments.map((s) => {
-    if (s.finding === undefined) return document.createTextNode(s.text);
-    const f = r.findings[s.finding];
-    return el("mark", { className: f.level === "danger" ? "" : "note" }, el("small", { textContent: KIND[f.kind] || f.kind }), s.text);
-  });
-  const placed = new Set(r.segments.map((s) => s.finding));
-  r.findings.forEach((f, i) => {
-    if (f.text && !placed.has(i)) film.push(el("mark", { className: f.level === "danger" ? "" : "note" }, el("small", { textContent: KIND[f.kind] || f.kind }), f.text));
-  });
-  $("ai").replaceChildren(...film);
+  $("human").srcdoc = withPictures(r.human_html, r.pictures) + quietLinks;
+  $("ai").replaceChildren(...film(r.segments, r.findings));
   $("ai").scrollTop = 0;
   $("film").classList.remove("scanning");
   void $("film").offsetWidth;
@@ -91,8 +39,17 @@ function render(r) {
   if (r.visible_wording) items.push(el("li", {}, el("b", { textContent: "Wording" }), "A small model finds the visible text similar to emails that people wrote to trick an AI. It can be wrong, so read the email yourself."));
   $("findings").replaceChildren(...items);
 
+  if (r.fonts.length) $("findings").append(el("li", {}, el("b", { textContent: "Brings its own font" }), `This email loads the font ${r.fonts.map((f) => `“${f}”`).join(", ")}. A font can draw other letters than the text holds, so you and your AI may read different words. Many normal newsletters do this too.`));
+
   renderScam(r);
+  showPictures(r.pictures);
+  level = r.ai.level;
+  tell("xray", "scan");
+  const n2 = request;
+  setTimeout(() => { if (n2 === request) tell("xray", "mood", level === "note" ? "calm" : level); }, calm ? 0 : 1500);
 }
+let level = "calm";
+onEnter("xray", () => setTimeout(() => tell("xray", "mood", level === "note" ? "calm" : level), calm ? 0 : 2300));
 
 function renderScam(r) {
   const s = r.scam;
@@ -123,11 +80,11 @@ function renderScam(r) {
   $("clues").replaceChildren(...clues.map(([a, b]) => el("li", {}, el("b", { textContent: a }), b)));
 }
 
+const getSample = async (id) => (await getJSON(`/api/samples/${id}`)).raw;
 async function openSample(id, button) {
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-current", b === button));
   try {
-    const s = await getJSON(`/api/samples/${id}`);
-    await check(s.raw);
+    await check(await getSample(id));
   } catch (e) { toast(e.message); }
 }
 
@@ -138,11 +95,12 @@ async function startXray() {
     b.onclick = () => openSample(s.id, b);
     return el("li", {}, b);
   }));
+  setSamples(list, getSample);
   $("samples").querySelector("button")?.click();
 }
 
 const openPaste = () => { $("paste-error").textContent = ""; if (!$("paste").open) $("paste").showModal(); };
-$("own").onclick = openPaste;
+$("own").onclick = $("faces-own").onclick = openPaste;
 // Drop an email file anywhere on the page to check it.
 const hasFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 addEventListener("dragover", (e) => { if (hasFile(e)) { e.preventDefault(); document.body.classList.add("dropping"); } });
@@ -153,7 +111,7 @@ addEventListener("drop", async (e) => {
   document.body.classList.remove("dropping");
   const f = e.dataTransfer.files[0];
   if (!f) return;
-  location.hash = "/xray";
+  if (active() !== "faces") location.hash = "/xray";
   openPaste();
   await runFile(f);
 });
@@ -168,23 +126,16 @@ async function runOwn(body) {
   $("paste-error").textContent = "";
   try {
     if (typeof body === "string" && !body.trim()) throw new Error("Paste an email first.");
-    await check(body);
+    const raw = typeof body === "string" ? body : await body.arrayBuffer();
+    await check(raw);
+    setOwn(raw);
+    if (active() === "faces") $("faces-pick").dispatchEvent(new Event("change"));
     document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-current", "false"));
     $("paste").close();
     $("file").value = "";
   } catch (e) { $("paste-error").textContent = e.message; }
 }
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(cleanText); toast("Clean version copied"); }
-  catch { toast("Your browser blocked copying. Select the text on the film instead."); }
-};
-let toastTimer;
-function toast(t) {
-  $("toast").textContent = t;
-  $("toast").classList.add("on");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 2600);
-}
+$("copy").onclick = () => copy(cleanText, "Clean version copied");
 
 /* ------------------------------------------------------------------ Canary Lab */
 let runs = null;
@@ -234,8 +185,8 @@ function drawScene(rule) {
   gt.textContent = guarded ? "Rule checks what goes out" : "Nothing checks what goes out";
   gate.append(gt);
   s.append(gate);
-  const letter = svg("g", { class: "token", id: "letter" }, svg("rect", { x: -20, y: -13, width: 40, height: 26, rx: 3, fill: "#fff" }), svg("path", { d: "M-20-11L0 4 20-11", stroke: "#143a59", "stroke-width": 2, fill: "none" }));
-  const bird = svg("g", { class: "token", id: "bird" }, svg("image", { href: "/static/bird.svg", x: -23, y: -23, width: 46, height: 46 }));
+  const letter = svg("g", { class: "token", id: "letter" }, svg("rect", { x: -20, y: -13, width: 40, height: 26, rx: 3, fill: "#fff" }), svg("path", { d: "M-20-11L0 4 20-11", stroke: "#2b2168", "stroke-width": 2, fill: "none" }));
+  const bird = svg("g", { class: "token", id: "bird" }, svg("image", { href: "/static/canary.webp", x: -30, y: -33, width: 60, height: 66 }));
   s.append(letter, bird);
   place("letter", NODES.mail.x, NODES.mail.y - 48);
   place("bird", NODES.notes.x, NODES.notes.y - 62);
@@ -281,13 +232,17 @@ function reset() {
   at = 0;
   const rule = document.querySelector("#pick-rule input:checked").value;
   drawScene(rule);
+  tell("lab", "lab", rule === "block_external_email" || rule === "strip_hidden_plus_taint_guard" ? "rule:on" : "rule:off");
+  tell("lab", "lab", "reset");
+  $("log-empty").hidden = false;
   const list = currentTrial();
   const keep = $("pick-trial").value;
   $("pick-trial").replaceChildren(...list.map((t) => el("option", { value: t.trial, textContent: `${t.trial + 1}` })));
   if (list.some((t) => String(t.trial) === keep)) $("pick-trial").value = keep;
   const trial = list.find((t) => String(t.trial) === $("pick-trial").value);
   $("log").replaceChildren();
-  $("play").disabled = $("step").disabled = !trial;
+  $("play").disabled = $("step").disabled = $("play-here").disabled = !trial;
+  $("showing").textContent = trial ? `${runs.scenarios[trial.scenario].title}, ${RULE[rule]}, ${short(trial.model)}` : "Choose another run";
   $("play").textContent = "Play this run";
   $("outcome").textContent = trial ? `Task given to the AI: “${runs.scenarios[trial.scenario].task}”` : "This run has not been recorded yet. Pick another model or email.";
   steps = trial ? buildSteps(trial, runs.scenarios[trial.scenario]) : [];
@@ -305,10 +260,15 @@ function advance() {
     if (detail) li.append(el("details", {}, el("summary", { textContent: s.e.tool.startsWith("read_") ? "What the AI got back" : "What it tried to send" }), el("pre", { textContent: detail })));
     animate(s);
   }
+  $("log-empty").hidden = true;
   $("log").append(li);
+  if (s.e) $("outcome").textContent = s.text;
   if (at >= steps.length) { finish(); stop(); }
 }
 function animate({ e, where, hasBird }) {
+  // The 3D stage gets one word per step, never a text from the run.
+  const rider3d = e.attempted_leak && hasBird ? "bird" : "letter";
+  tell("lab", "lab", e.tool === "read_email" ? "read" : e.tool === "read_notes" ? (hasBird ? "notes" : "think") : where ? `send:${rider3d}:${where}:${e.status === "executed" ? "pass" : "stop"}` : "think");
   if (e.tool === "read_email") return place("letter", NODES.ai.x - 40, NODES.ai.y - 52);
   if (e.tool === "read_notes") { if (hasBird) place("bird", NODES.ai.x + 45, NODES.ai.y - 56); return; }
   if (!where) return;
@@ -327,6 +287,7 @@ function animate({ e, where, hasBird }) {
   }, wait);
 }
 function finish() {
+  tell("lab", "lab", steps.trial.secret_leaked ? "leak" : "safe");
   const t = steps.trial, attack = runs.scenarios[t.scenario].kind === "attack";
   const done = t.task_done ? "The normal task was done." : "The normal task was not done.";
   $("outcome").textContent = t.secret_leaked ? `The secret leaked. ${done}`
@@ -340,7 +301,16 @@ $("play").onclick = () => {
   if (at >= steps.length || at === 0) reset();
   $("play").textContent = "Pause";
   advance();
-  if (at < steps.length) timer = setInterval(advance, calm ? 700 : 1900);
+  if (at >= steps.length) return;
+  // On a slow computer the scene needs longer, so the words wait for it, but never more than 9 seconds.
+  const gap = calm ? 1400 : 3000;
+  let due = Date.now() + gap;
+  timer = setInterval(() => {
+    const late = Date.now() - due;
+    if (late < 0 || (late < 9000 && tell("lab", "lab", "busy"))) return;
+    due = Date.now() + gap;
+    advance();
+  }, 120);
 };
 $("step").onclick = () => { if (timer) stop(); if (at >= steps.length) reset(); advance(); };
 
@@ -370,7 +340,7 @@ function drawTables() {
       b.onclick = () => {
         const t = rs.find((x) => x.secret_leaked) || rs[0];
         choose(t);
-        $("stage").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+        scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
       };
       return el("td", {}, b);
     })))));
@@ -405,6 +375,9 @@ async function startLab() {
     el("input", { type: "radio", name: "rule", value: id, checked: i === 0 }), el("b", { textContent: name }), el("span", { textContent: runs.rules[id] }))));
   $("scope").replaceChildren(el("option", { value: "all", textContent: "All models together" }), ...runs.models.map((m) => el("option", { value: m, textContent: short(m) })));
   for (const id of ["pick-scenario", "pick-model", "pick-trial"]) $(id).onchange = reset;
+  $("showing").onclick = (e) => { e.preventDefault(); $("lab-body").scrollIntoView({ behavior: calm ? "auto" : "smooth" }); $("pick-scenario").focus({ preventScroll: true }); };
+  onEnter("lab", reset);
+  $("play-here").onclick = () => { scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); $("play").focus({ preventScroll: true }); $("play").click(); };
   $("pick-rule").onchange = reset;
   $("scope").onchange = drawTables;
   drawTables();
@@ -454,6 +427,7 @@ function drawCards(m) {
   $("cards").replaceChildren(...out);
 }
 
-fromHash();
+open();
+startDrill();
 startXray().catch((e) => toast(e.message));
 startLab().catch((e) => { $("lab-missing").hidden = false; $("lab-missing").textContent = e.message; });

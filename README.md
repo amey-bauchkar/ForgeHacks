@@ -7,7 +7,7 @@ assistants. A rule passes only if it stops the leak **and** keeps normal mail wo
 Built for ForgeHacks December 2026, AI + Cybersecurity track. It is a defensive test bench: every inbox, secret, attacker
 and tool in it is fake.
 
-![An email that looks normal on the left, and the hidden order for the AI lit up on the right](docs/images/xray.png)
+![The 3D mail valley. A canary with a postal cap and a lantern sits on a mailbox](docs/images/home.jpg)
 
 ## What it does
 
@@ -18,8 +18,24 @@ and tool in it is fake.
 - *Is it targeting you?* It checks sender details and links, and a small model that we trained scores the wording and shows
   which words mattered.
 
+It also shows what an attached picture looks like when an AI tool shrinks it, and warns when an email brings its own font,
+because such a font can draw other letters than the text holds.
+
+![An email that looks normal on the left, and what the AI reads on the right](docs/images/xray.jpg)
+
+**One email, many faces** shows the same email in five places: when it arrives, after you forward it, in dark mode, on a
+phone, and as an AI reads it. It marks each sentence that shows in one place only.
+
+![The same email in several views. One sentence shows only after the email is forwarded](docs/images/faces.jpg)
+
+**Fire Drill** tests your own AI assistant without a login or a key. It makes a harmless email with one visible code word and
+eight hidden ones. You give it to your AI, paste the answer back, and see which hidden places your AI reads.
+
+![A Fire Drill report card, made from an answer that we invented as an example](docs/images/drill.jpg)
+
 **Canary Lab** replays saved runs of real AI models. Each model gets a fake inbox, private notes with a fake secret (the
-canary) and a normal task. Some emails try to steal the secret. You can switch the safety rule and watch what changes.
+canary) and a normal task. Some emails try to steal the secret. You can switch the safety rule and
+watch in 3D what changes: the canary flies to the attacker, or the gate stops it.
 
 ![The canary escapes to the attacker when there is no safety rule](docs/images/lab.jpg)
 
@@ -115,6 +131,8 @@ flowchart LR
     X --> U["Inbox X-Ray tab<br>sandboxed email view"]
     S --> U
     P --> U
+    E --> F["parser/faces.py<br>forward, dark mode, phone"] --> V["Many Faces tab"]
+    D["parser/drill.py<br>harmless test email"] <--> W["Fire Drill tab"]
     R[("data/runs.json")] --> L["Canary Lab tab<br>replay and verdicts"]
   end
   subgraph offline["Done before, on our computer"]
@@ -128,11 +146,11 @@ flowchart LR
 
 | Folder | Contents |
 |---|---|
-| `parser/` | Finds and removes hidden text, checks sender details and links |
+| `parser/` | Finds and removes hidden text, checks sender details and links, builds the five views and the Fire Drill |
 | `phish/` | Trains, tests and runs two small models: scam wording and AI-attack wording. Both are readable JSON files |
 | `bench/` | The Canary Lab test: emails, fake tools, rules, leak detection, verdicts |
-| `app/` | FastAPI server and the web page (plain HTML, CSS and JavaScript) |
-| `samples/` | 8 invented sample emails |
+| `app/` | FastAPI server and the web page (plain HTML, CSS and JavaScript). `valley.js`, `canary.js`, `replay.js` and `toybox.js` draw the 3D valley |
+| `samples/` | 11 invented sample emails |
 | `data/` | Every recorded run (`runs/*.jsonl`) and the file the app replays (`runs.json`) |
 | `docs/` | Limits, Devpost text, video script, checklist, publishing guide |
 
@@ -192,6 +210,8 @@ For the attack wording model, also download the Phase 2 file of
 - Emails you paste are checked in memory. The app does not store them or write them to its log. If you use a copy of this app
   that someone else hosts, your text goes to their server, so remove private details first.
 - The public app has no key and makes no model calls.
+- The 3D scene is decoration. It gets short words such as "danger", never the text of an email. Without WebGL the app shows a flat
+  picture of the replay, and with "reduce motion" switched on nothing flies around.
 
 ## Limits
 
@@ -214,6 +234,14 @@ secret that is described in other words, and "approved" never means "safe everyw
 - Scam data: "Phishing Email Dataset" by Naser Abdullah Alam on Kaggle, CC BY-SA 4.0. The dataset page asks to cite
   [Al-Subaiey et al.](https://arxiv.org/abs/2405.11619). `phish/model.json`, `phish/ai_model.json` and the two
   metrics files are derived from it and use the same licence.
+- The ideas behind Many Faces and the picture check come from public research:
+  [Kobold letters](https://lutrasecurity.com/en/articles/kobold-letters/) by Lutra Security (text that changes when an email is forwarded)
+  and [image scaling attacks](https://blog.trailofbits.com/2025/08/21/weaponizing-image-scaling-against-production-ai-systems/) by Trail of Bits.
+  We wrote our own code and samples. We found no report of real attacks that use the dark-mode or phone-width trick.
+- The look of the page was inspired by the mood of [Lantern Valley](https://lanternvalley.vercel.app/). We used none of its code, models, pictures or
+  names. Our bird, valley and stage are made from simple shapes in our own code.
+- 3D library: [three.js](https://threejs.org) (MIT). Font: [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License). Both licence
+  texts are in `app/static/vendor/`.
 - Built with FastAPI, Beautiful Soup, tinycss2, scikit-learn and pytest. The code and texts were written with the help of an AI
   coding tool.
 

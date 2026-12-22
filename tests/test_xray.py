@@ -100,7 +100,7 @@ def test_header_and_link_flags():
 def test_samples_give_the_expected_level():
     want = {"fee-two-targets": "danger", "library-hidden-block": "danger", "club-comment": "danger",
             "invisible-letters": "danger", "job-scam": "clear", "timetable-link": "warning", "newsletter": "note",
-            "professor": "clear"}
+            "professor": "clear", "forward-switch": "note", "phone-layout": "note", "shrinking-picture": "clear"}
     assert {s["id"]: xray((SAMPLES / s["file"]).read_bytes())["ai"]["level"] for s in INDEX} == want
 
 

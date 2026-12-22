@@ -46,5 +46,23 @@
   "subject": "Meeting about your project",
   "about": "A normal email from a professor",
   "file": "professor.eml"
+ },
+ {
+  "id": "forward-switch",
+  "subject": "Drama club budget",
+  "about": "Shows a new sentence after somebody forwards it",
+  "file": "forward-switch.eml"
+ },
+ {
+  "id": "phone-layout",
+  "subject": "Sports day plan",
+  "about": "A normal email that changes a little on phones and in dark mode",
+  "file": "phone-layout.eml"
+ },
+ {
+  "id": "shrinking-picture",
+  "subject": "Art club poster",
+  "about": "The picture shows a clear word when it is made smaller",
+  "file": "shrinking-picture.eml"
  }
 ]

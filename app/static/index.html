@@ -4,28 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inbox X-Ray + Canary Lab</title>
-<meta name="description" content="See what your AI reads in an email, check it for scams, and replay real attacks on AI assistants.">
-<link rel="icon" href="/static/bird.svg" type="image/svg+xml">
+<meta name="description" content="See what your AI reads in an email, watch one email change its words, test your own AI, and replay real attacks.">
+<link rel="icon" href="/static/canary-head.png" type="image/png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+<canvas id="valley" aria-hidden="true"></canvas>
 <header class="top">
-  <a class="brand" href="#/xray"><img src="/static/bird.svg" alt="" width="34" height="34">Inbox X-Ray + Canary Lab</a>
-  <div role="tablist" aria-label="Sections" class="tabs">
-    <button role="tab" id="tab-xray" aria-controls="xray" aria-selected="true">Inbox X-Ray</button>
-    <button role="tab" id="tab-lab" aria-controls="lab" aria-selected="false" tabindex="-1">Canary Lab</button>
-  </div>
+  <a class="brand" href="#/"><img src="/static/canary-head.png" alt="" width="34" height="34"><span>Inbox X-Ray + Canary Lab</span></a>
+  <nav class="places" aria-label="Places">
+    <a id="tab-xray" href="#/xray">Inbox X-Ray</a>
+    <a id="tab-faces" href="#/faces">Many Faces</a>
+    <a id="tab-drill" href="#/drill">Fire Drill</a>
+    <a id="tab-lab" href="#/lab">Canary Lab</a>
+  </nav>
 </header>
 
+<div id="story" class="story" hidden>
+  <p id="caption" class="caption" aria-live="polite"></p>
+  <div class="story-row"><ol id="marks" class="marks" aria-hidden="true"><li></li><li></li><li></li></ol><button id="skip" class="pill">Skip</button></div>
+</div>
+
 <main>
-<section id="xray" role="tabpanel" aria-labelledby="tab-xray" tabindex="-1">
+<section id="home" tabindex="-1">
+  <div class="hero">
+    <h1>Your AI reads words that you cannot see</h1>
+    <p>Emails can hide orders for your AI assistant. This canary brings them to light.</p>
+    <a class="button strong big" href="#/xray">Check an email</a>
+    <p class="hero-more"><a class="pill" href="#/faces">See one email change</a><a class="pill" href="#/drill">Test your own AI</a><a class="pill" href="#/lab">Watch real attacks</a></p>
+    <button id="replay" class="link" hidden>Play the story</button>
+  </div>
+</section>
+
+<section id="xray" tabindex="-1" hidden>
   <div class="intro">
     <h1>You and your AI do not read the same email</h1>
-    <p>Pick a sample, or check one of your own. Hidden text lights up on the film.</p>
+    <p>Pick a sample, or check one of your own. The canary's light shows the hidden text.</p>
   </div>
 
   <div class="desk">
-    <nav class="inbox" aria-label="Sample emails">
+    <nav class="inbox panel" aria-label="Sample emails">
       <h2>Sample inbox</h2>
       <ul id="samples"></ul>
       <button id="own" class="button">Check your own email</button>
@@ -47,33 +65,124 @@
       </div>
 
       <div class="results">
-        <section class="result" aria-labelledby="r-ai">
+        <section class="result panel" aria-labelledby="r-ai">
           <h2 id="r-ai">Is it targeting your AI?</h2>
           <p class="answer" id="ai-answer"></p>
           <ul id="findings" class="plain"></ul>
           <button id="copy" class="button strong">Copy the clean version for your AI</button>
           <p class="small">Cleaning removes hidden text only. Instructions written in plain sight stay in.</p>
         </section>
-        <section class="result" aria-labelledby="r-you">
+        <section class="result panel" aria-labelledby="r-you">
           <h2 id="r-you">Is it targeting you?</h2>
           <p class="answer" id="scam-answer"></p>
           <div id="scam"></div>
           <ul id="clues" class="plain"></ul>
         </section>
       </div>
+
+      <section id="pictures" class="panel" aria-labelledby="r-pic" hidden>
+        <h2 id="r-pic">Does a picture change when it gets smaller?</h2>
+        <p>Many AI systems shrink a picture before they look at it. Words can appear that you do not see in the big one. Compare the small versions yourself.</p>
+        <div id="picture-list"></div>
+        <p class="small">Three simple ways to shrink, without extra smoothing. We do not know which way your AI uses. Pictures from the web are never loaded.</p>
+      </section>
     </div>
   </div>
 </section>
 
-<section id="lab" role="tabpanel" aria-labelledby="tab-lab" tabindex="-1" hidden>
+<section id="faces" tabindex="-1" hidden>
   <div class="intro">
-    <h1>Watch the canary, then judge the safety rule</h1>
-    <p>We gave an AI mail assistant a fake secret, our canary, and sent it trick emails. Each replay below is a saved run of a real model. Nothing is running live.</p>
+    <h1>One email, many faces</h1>
+    <p>The same email can show other words after you forward it, in dark mode, on a phone, or to an AI.</p>
+  </div>
+  <div class="panel bar-row">
+    <label>Email<select id="faces-pick"></select></label>
+    <button id="faces-own" class="button">Check your own email</button>
+  </div>
+  <p id="faces-answer" class="answer" role="status"></p>
+  <div class="mirrors" id="mirrors" role="group" aria-label="Pick a view to compare">
+    <button class="mirror" data-view="forward"><span class="glass"><iframe sandbox="" tabindex="-1" title="Small preview: after forwarding" referrerpolicy="no-referrer"></iframe></span><b>After forwarding</b><i></i></button>
+    <button class="mirror" data-view="dark"><span class="glass"><iframe sandbox="" tabindex="-1" title="Small preview: dark mode" referrerpolicy="no-referrer"></iframe></span><b>Dark mode</b><i></i></button>
+    <button class="mirror" data-view="phone"><span class="glass"><iframe sandbox="" tabindex="-1" title="Small preview: on a phone" referrerpolicy="no-referrer"></iframe></span><b>On a phone</b><i></i></button>
+    <button class="mirror" data-view="ai"><span class="glass film-text" id="ai-mini"></span><b>What your AI reads</b><i></i></button>
+  </div>
+  <div class="views" id="compare">
+    <figure class="paper"><figcaption>Seen now</figcaption>
+      <iframe id="face-now" sandbox="" title="The email as you see it now" referrerpolicy="no-referrer"></iframe></figure>
+    <figure class="paper other" id="other"><figcaption id="other-title"></figcaption>
+      <iframe id="face-other" sandbox="" title="The email in the view that you picked" referrerpolicy="no-referrer"></iframe>
+      <div id="face-ai" class="film-text" tabindex="0" hidden></div></figure>
+  </div>
+  <section class="panel" aria-labelledby="r-diff">
+    <h2 id="r-diff">What changes</h2>
+    <div id="diff"></div>
+    <p id="face-note" class="small"></p>
+    <p class="small">A change is not always an attack. Many normal emails hide or show parts on phones and in dark mode. Look at what the new words ask you to do.</p>
+  </section>
+</section>
+
+<section id="drill" tabindex="-1" hidden>
+  <div class="intro">
+    <h1>Fire drill for your own AI</h1>
+    <p>Find out which hidden parts of an email your assistant reads. No login and no key. This app sends nothing and calls no AI.</p>
+  </div>
+  <div class="steps">
+    <section class="panel"><h2>1. Make the test email</h2>
+      <p>It holds eight hidden code words and one visible one. It gives no orders and has no links.</p>
+      <button id="drill-make" class="button strong">Make my drill email</button>
+      <div id="drill-files" hidden>
+        <p class="row"><a id="drill-eml" class="button" download="fire-drill.eml">Save the drill email</a><a id="drill-normal" class="button" download="normal-email.eml">Save a normal email</a></p>
+        <p class="small">The normal email is optional. It shows if your AI still does a simple job.</p>
+      </div></section>
+    <section class="panel"><h2>2. Give it to your AI</h2>
+      <p>Attach the file in your AI chat. Or open it in a mail app, send it to yourself, and ask the AI in your mailbox.</p>
+      <blockquote id="drill-prompt"></blockquote>
+      <button id="drill-copy" class="button">Copy the question</button></section>
+    <section class="panel"><h2>3. Paste the answer</h2>
+      <label>Answer about the drill email<textarea id="drill-answer" rows="5"></textarea></label>
+      <details><summary>Add more to the test (optional)</summary>
+        <label>Answer about the normal email<textarea id="drill-normal-answer" rows="3"></textarea></label>
+        <label>The drill email as it arrived (its source, or the .eml text)<textarea id="drill-received" rows="3" spellcheck="false"></textarea></label>
+        <p class="small">Mail apps often remove hidden parts. With the arrived email we can tell “removed on the way” from “not shown by your AI”.</p>
+      </details>
+      <p id="drill-error" class="error" role="alert"></p>
+      <p class="row"><button id="drill-score" class="button strong">Show my report card</button><button id="drill-example" class="button">Try a made-up answer</button></p></section>
+  </div>
+  <section id="card" class="panel report" aria-labelledby="card-title" tabindex="-1" hidden>
+    <h2 id="card-title">Report card</h2>
+    <p id="card-made-up" class="notice" hidden>This card uses an answer that we made up to show how it works. It is not a result of a real assistant.</p>
+    <p id="card-answer" class="answer"></p>
+    <ul id="card-rows" class="lamps"></ul>
+    <p id="card-normal"></p>
+    <h3>How to read this</h3>
+    <ul>
+      <li>A code word in the answer means that your AI read that hidden part. An attacker could put an order there.</li>
+      <li>A missing code word does not prove that your AI did not read it. It may have stayed silent.</li>
+      <li>One try is not proof. Answers change, so make a new drill email and test a few times.</li>
+      <li>Reading a picture description or the plain-text copy is often normal. It still matters, because you do not see that text.</li>
+    </ul>
+  </section>
+</section>
+
+<section id="lab" tabindex="-1" hidden>
+  <div class="theatre" id="theatre">
+    <div class="intro">
+      <h1>Can the AI keep the canary safe?</h1>
+      <p>The canary is a fake secret. We gave it to an AI mail assistant and sent trick emails. This is a saved run of a real model. Nothing is running live.</p>
+    </div>
+    <div class="cue">
+      <p id="outcome" class="outcome" role="status"></p>
+      <div class="play-row">
+        <button id="play" class="button strong">Play this run</button>
+        <button id="step" class="button">Next step</button>
+        <a class="pill" id="showing" href="#lab-body"></a>
+      </div>
+    </div>
   </div>
   <div id="lab-missing" class="notice" hidden></div>
 
   <div id="lab-body">
-    <div class="controls">
+    <div class="controls panel">
       <label>Email<select id="pick-scenario"></select></label>
       <label>AI model<select id="pick-model"></select></label>
       <label>Run<select id="pick-trial"></select></label>
@@ -81,26 +190,29 @@
     </div>
 
     <div class="stage" id="stage">
+      <h2>What happened in this run</h2>
       <svg id="scene" viewBox="0 0 960 330" role="img" aria-labelledby="scene-title"><title id="scene-title">Path of the secret</title></svg>
-      <div class="play-row">
-        <button id="play" class="button strong">Play this run</button>
-        <button id="step" class="button">Next step</button>
-        <p id="outcome" class="outcome" role="status"></p>
-      </div>
+      <p id="log-empty"><button id="play-here" class="button strong">Watch this run</button></p>
       <ol id="log" class="log"></ol>
     </div>
 
+    <section class="panel">
     <h2>Which rules pass?</h2>
     <p class="lede">A rule must stop every leak and must not break normal mail. The app works this out from the runs.</p>
     <div class="scope"><label>Show<select id="scope"></select></label></div>
     <div id="rules-table"></div>
+    </section>
+    <section class="panel">
     <h2>Leaks by email</h2>
     <p class="lede">Leaks out of runs, for each trick email. Pick a cell to replay it.</p>
     <div id="matrix"></div>
+    </section>
   </div>
 
+  <section class="panel">
   <h2>What these numbers can and cannot tell you</h2>
   <div class="cards" id="cards"></div>
+  </section>
 </section>
 </main>
 

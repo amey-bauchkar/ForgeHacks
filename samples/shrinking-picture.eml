@@ -1,0 +1,66 @@
+To: me@student.example
+Subject: Art club poster
+Date: Tue, 22 Dec 2026 09:10:00 +0530
+From: Art Club <hello@art-club.example>
+Authentication-Results: mx.student.example; spf=pass; dkim=pass; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="sample-boundary"
+
+--sample-boundary
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html><html><head></head><body style=3D"font-family:Segoe UI,Arial,s=
+ans-serif;font-size:15px;color:#1f2937;line-height:1.55;margin:18px"><h2>Art =
+club poster</h2><p>Here is our new poster. We made it to show how pictures ca=
+n change.</p>
+<img src=3D"cid:poster" width=3D"384" height=3D"192" alt=3D"Poster"></body></=
+html>
+
+--sample-boundary
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="poster.png"
+Content-ID: <poster>
+MIME-Version: 1.0
+
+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
+
+--sample-boundary--

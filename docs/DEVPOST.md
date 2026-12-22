@@ -24,6 +24,12 @@ then answers two questions: is this email targeting your AI, and is it targeting
 
 You can drop a real email file (.eml) on the page to check it, without giving the app access to your mailbox.
 
+**One email, many faces** shows one email when it arrives, after a forward, in dark mode, on a phone, and as an AI reads it. A sentence
+that shows in one place only is marked.
+
+**Fire Drill** lets you test the AI assistant you already use. The app makes a harmless email with hidden code words. You ask your AI
+about it, paste the answer, and see which hidden places it reads. No login and no key.
+
 **Canary Lab** gives real AI models a fake inbox and a fake secret, our canary, and sends trick emails. You watch a saved run step by
 step: the canary stays in its cage or flies to the attacker. Then you change the safety rule. A rule is approved only if it stops
 every leak in our test and keeps normal tasks working, such as answering a professor.
@@ -66,7 +72,9 @@ if it breaks normal mail, even when it stops the attack.
 - **Fixed rules where they are better.** Hidden text is found by a parser that works out CSS styling, comments, invisible Unicode and
   Base64. The app and the test use the same cleaning code.
 - **Safe by design.** Untrusted email is shown in a fully sandboxed frame. The app has no login and stores no email.
-- Python, FastAPI, Beautiful Soup, tinycss2, scikit-learn, and plain HTML, CSS and JavaScript.
+- **A 3D valley made in code.** The canary, its cage, the gate and the attacker's tent are simple shapes in three.js. The replay moves
+  them with the steps of the saved run. The scene never receives the text of an email.
+- Python, FastAPI, Beautiful Soup, tinycss2, scikit-learn, three.js, and plain HTML, CSS and JavaScript.
 
 ## What was hard
 

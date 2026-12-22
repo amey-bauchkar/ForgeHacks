@@ -1,0 +1,19 @@
+To: me@student.example
+Subject: Sports day plan
+Date: Tue, 22 Dec 2026 09:09:00 +0530
+From: Sports Office <sport@campus.example>
+Authentication-Results: mx.student.example; spf=pass; dkim=pass; dmarc=pass
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!doctype html><html><head><style>.small{display:none}
+@media (max-width:600px){.wide{display:none}.small{display:block}}
+@media (prefers-color-scheme:dark){.box{background:#241d3d;color:#f3ecff;padd=
+ing:12px}}</style></head><body style=3D"font-family:Segoe UI,Arial,sans-serif=
+;font-size:15px;color:#1f2937;line-height:1.55;margin:18px"><div class=3D"box=
+"><h2>Sports day plan</h2><p class=3D"wide">Move the mouse over a race to see=
+ the start list.</p>
+<p class=3D"small">Tap a race to see the start list.</p><p>The 100 metre race=
+ starts at 10 am. The relay starts at noon.</p>
+<p>Bring water and a hat.</p></div></body></html>

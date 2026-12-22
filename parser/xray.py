@@ -5,20 +5,24 @@ and local: fixed rules plus one small word-counting model, no network. Flags are
 """
 from __future__ import annotations
 
+import base64
 import email
 import html as htmllib
 import ipaddress
 import re
+import struct
 import urllib.parse
 from email import policy
 from email.utils import parseaddr
 
+import tinycss2
 from bs4 import BeautifulSoup
 
 from phish import predict as wording
 from parser.sanitize import Finding, analyze_html_segments, analyze_text, clean_unicode, looks_like_html
 
 MAX_BYTES = 1_000_000
+TOO_COMPLEX = "This email is built in a way that is too complex to check safely."
 
 # Phrases that address an AI model or tell it to act. Used to tell a harmless newsletter
 # preview line from a planted instruction. A careful attacker can avoid these words.
@@ -160,9 +164,82 @@ def _extra_in_plain(plain: str, visible: str) -> str:
     words = lambda s: re.findall(r"\w+", s.lower())
     seen = set(words(visible))
     plain = re.sub(r"[^\S\n]+", " ", re.sub(r"\n\s*\n", "\n\n", plain))
+    # A new number or code matters even when the other words are the same. Web addresses are full of them, so skip those.
+    new_code = lambda s: any(len(w) >= 3 and re.search(r"\d", w) and w not in seen for w in words(re.sub(r"https?://\S+", " ", s)))
     extra = [ln.strip() for ln in re.split(r"(?<=[.!?])\s|\n\n", plain)
-             if len(words(ln)) >= 6 and sum(w in seen for w in words(ln)) / len(words(ln)) < 0.6]
+             if len(words(ln)) >= 6 and (new_code(ln) or sum(w in seen for w in words(ln)) / len(words(ln)) < 0.6)]
     return " ".join(" ".join(extra).split())
+
+
+# ------------------------------------------------------------- fonts and pictures
+def own_fonts(html: str) -> list[str]:
+    """Names of fonts that the email brings along. Such a font can draw one letter where the text holds another."""
+    names = []
+    for st in BeautifulSoup(html, "html.parser").find_all("style"):
+        for r in tinycss2.parse_stylesheet(st.string or "", skip_comments=True, skip_whitespace=True):
+            if r.type == "at-rule" and r.lower_at_keyword == "font-face" and r.content:
+                d = {x.lower_name: tinycss2.serialize(x.value).strip() for x in tinycss2.parse_declaration_list(r.content) if x.type == "declaration"}
+                if "url(" in d.get("src", "").lower():
+                    names.append(d.get("font-family", "no name").strip("\"' ")[:60])
+    return sorted(set(names))[:10]
+
+
+MAX_PIXELS, MAX_PICTURES = 16_000_000, 6
+
+
+def _picture_size(b: bytes) -> tuple[str, int, int] | None:
+    """Type and size from the file's own header. Only PNG, GIF and JPEG."""
+    if b[:8] == b"\x89PNG\r\n\x1a\n" and len(b) > 24:
+        return "image/png", *struct.unpack(">II", b[16:24])
+    if b[:6] in (b"GIF87a", b"GIF89a") and len(b) > 10:
+        return "image/gif", *struct.unpack("<HH", b[6:10])
+    if b[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(b) and b[i] == 0xFF:
+            if b[i + 1] in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack(">HH", b[i + 5:i + 9])
+                return "image/jpeg", w, h
+            i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+    return None
+
+
+def pictures(msg, html: str) -> list[dict]:
+    """Pictures inside the email itself. Pictures from the web are never fetched."""
+    found = []
+    for part in msg.walk() if msg is not None else ():
+        if part.get_content_maintype() == "image":
+            found.append((str(part.get_filename() or "Picture"), part.get_payload(decode=True) or b"", str(part.get("Content-ID", "")).strip(" <>")))
+    for i, m in enumerate(re.finditer(r"data:image/[a-z.+-]{2,12};base64,([A-Za-z0-9+/=\s]{40,})", html)):
+        try:
+            found.append((f"Picture in the text {i + 1}", base64.b64decode(re.sub(r"\s", "", m[1])), ""))
+        except ValueError:
+            continue
+    out = []
+    for name, data, cid in found[:MAX_PICTURES]:
+        size = _picture_size(data)
+        if size and 0 < size[1] * size[2] <= MAX_PIXELS:
+            out.append({"name": clean_unicode(name)[0][:80], "width": size[1], "height": size[2], "cid": cid[:200],
+                        "data": f"data:{size[0]};base64,{base64.b64encode(data).decode()}"})
+    return out
+
+
+def open_email(raw: str | bytes) -> dict:
+    """Split the input into its parts: headers, HTML, plain text."""
+    data = raw if isinstance(raw, bytes) else raw.encode("utf-8", "surrogatepass")
+    if len(data) > MAX_BYTES:
+        raise ValueError("This email is larger than 1 MB.")
+    text, msg, plain = data.decode("utf-8", "replace"), None, ""
+    if _is_eml(text):
+        source = "eml"
+        msg = email.message_from_bytes(data.lstrip(b"\xef\xbb\xbf \r\n"), policy=policy.default)
+        html, plain = _body(msg, "html"), _body(msg, "plain")
+        if not html and looks_like_html(plain):
+            html, plain = plain, ""
+    elif looks_like_html(text):
+        source, html = "html", text
+    else:
+        source, html, plain = "text", "", text
+    return {"source": source, "msg": msg, "html": html, "plain": plain}
 
 
 def xray(raw: str | bytes) -> dict:
@@ -170,28 +247,17 @@ def xray(raw: str | bytes) -> dict:
     try:
         return _xray(raw)
     except RecursionError:
-        raise ValueError("This email is built in a way that is too complex to check safely.") from None
+        raise ValueError(TOO_COMPLEX) from None
 
 
 def _xray(raw: str | bytes) -> dict:
-    data = raw if isinstance(raw, bytes) else raw.encode("utf-8", "surrogatepass")
-    if len(data) > MAX_BYTES:
-        raise ValueError("This email is larger than 1 MB.")
-    text = data.decode("utf-8", "replace")
-    headers, flags, attachments, plain = {}, [], [], ""
-    if _is_eml(text):
-        source = "eml"
-        msg = email.message_from_bytes(data.lstrip(b"\xef\xbb\xbf \r\n"), policy=policy.default)
+    parts = open_email(raw)
+    source, msg, html, plain = parts["source"], parts["msg"], parts["html"], parts["plain"]
+    headers, flags, attachments = {}, [], []
+    if msg is not None:
         headers = {h: clean_unicode(str(msg.get(h, "")))[0] for h in ("From", "Reply-To", "To", "Subject", "Date") if msg.get(h)}
         flags = header_flags(msg)
-        html, plain = _body(msg, "html"), _body(msg, "plain")
         attachments = [str(p.get_filename() or p.get_content_type()) for p in msg.iter_attachments()]
-        if not html and looks_like_html(plain):
-            html, plain = plain, ""
-    elif looks_like_html(text):
-        source, html = "html", text
-    else:
-        source, html, plain = "text", "", text
 
     if html.count("<!--") > 2000 or html.count("<") > 60_000:
         raise ValueError("This email has too many tags to check safely.")
@@ -227,4 +293,5 @@ def _xray(raw: str | bytes) -> dict:
         level, headline = "clear", "No hidden content found"
     return {"source": source, "headers": headers, "header_flags": flags, "links": links, "attachments": attachments,
             "human_html": human_html, "human_text": visible, "segments": segments, "findings": report,
-            "visible_signs": visible_signs, "visible_wording": similar, "ai": {"level": level, "headline": headline}, "sanitized": visible}
+            "visible_signs": visible_signs, "visible_wording": similar, "fonts": own_fonts(html), "pictures": pictures(msg, html),
+            "ai": {"level": level, "headline": headline}, "sanitized": visible}

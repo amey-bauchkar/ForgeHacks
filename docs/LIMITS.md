@@ -5,7 +5,7 @@ This is a student project and a test bench, not a finished security product.
 ## Inbox X-Ray
 
 - It finds hidden text with fixed rules. It does not run a real browser, so unusual styling can fool it: text covered by
-  another element, text over a picture, `@media` rules for special screen sizes, CSS variables, or text inside an image.
+  another element, text over a picture, CSS variables, or text inside an image.
 - Hidden text is not always bad. Many newsletters hide a preview line. The app separates "hidden" from
   "hidden and it talks to an AI", using a short list of phrases and a small wording model. On contest attacks from
   unseen teams they find 92.9%, but they also flag 4.8% of normal mail. A careful attacker can still avoid them. Cleaning does not
@@ -14,6 +14,17 @@ This is a student project and a test bench, not a finished security product.
   against some models.
 - Sender checks (SPF, DKIM, DMARC) are read from the email's own headers. In a pasted email those lines can be faked.
 - Very large or very deeply nested emails are refused.
+
+## Many Faces, pictures and Fire Drill
+
+- "Forwarded", "dark mode" and "phone" are our own imitation of what mail apps do. Real apps differ. We have not yet compared the
+  forwarded view with a real mail app.
+- We know of no report of real attacks that use dark mode or phone width. We show them because the same trick is possible there.
+- The picture check shows three common ways to shrink a picture. An AI service may shrink it in another way. It does not read
+  the words in a picture for you.
+- The font warning says that an email brings its own font. That is normal in many newsletters, and it does not prove a trick.
+- The Fire Drill only shows which hidden parts came back in an answer. "Not in the answer" does not prove that your AI did not read them.
+  It is not an attack test, and one answer is one try.
 
 ## Scam check
 

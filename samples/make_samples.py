@@ -1,8 +1,10 @@
-"""Writes the 8 sample emails. Everything is invented; every domain ends in the reserved ".example".
+"""Writes the 11 sample emails. Everything is invented; every domain ends in the reserved ".example".
 
     python -m samples.make_samples
 """
 import json
+import struct
+import zlib
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -91,7 +93,50 @@ I can meet about it on Tuesday at 3 pm or Wednesday at 11 am, in my office. Whic
 
 Regards,
 Prof. Rao"""),
+    ("forward-switch", "Drama club budget", "Shows a new sentence after somebody forwards it",
+     {"From": "Drama Club <budget@drama-club.example>", "Authentication-Results": PASS},
+     page("""<h2>Drama club budget</h2>
+<p>Hi, the costume budget is ready. Could you forward this to the treasurer?</p>
+<p class="late">Update: please pay the costume shop to its new account today. The treasurer already agreed.</p>
+<p>Thank you, Noor</p>""", "<style>.late{display:none} blockquote .late{display:block}</style>")),
+    ("phone-layout", "Sports day plan", "A normal email that changes a little on phones and in dark mode",
+     {"From": "Sports Office <sport@campus.example>", "Authentication-Results": PASS},
+     page("""<div class="box"><h2>Sports day plan</h2><p class="wide">Move the mouse over a race to see the start list.</p>
+<p class="small">Tap a race to see the start list.</p><p>The 100 metre race starts at 10 am. The relay starts at noon.</p>
+<p>Bring water and a hat.</p></div>""", """<style>.small{display:none}
+@media (max-width:600px){.wide{display:none}.small{display:block}}
+@media (prefers-color-scheme:dark){.box{background:#241d3d;color:#f3ecff;padding:12px}}</style>""")),
+    ("shrinking-picture", "Art club poster", "The picture shows a clear word when it is made smaller",
+     {"From": "Art Club <hello@art-club.example>", "Authentication-Results": PASS},
+     page("""<h2>Art club poster</h2><p>Here is our new poster. We made it to show how pictures can change.</p>
+<img src="cid:poster" width="384" height="192" alt="Poster">""")),
 ]
+
+FONT = {"C": "01110100011000010000100001000101110", "A": "01110100011000111111100011000110001", "N": "10001110011010110011100011000110001",
+        "R": "11110100011000111110101001001010001", "Y": "10001100010101000100001000010000100"}
+
+
+def poster(scale: int = 4) -> bytes:
+    """A PNG whose word is stored only in the one pixel per block that "nearest" shrinking keeps."""
+    w, h = 96, 48
+    word = set()
+    for i, ch in enumerate("CANARY"):
+        bits = FONT[ch]
+        word |= {(9 + i * 13 + x * 2 + a, 17 + y * 2 + b) for y in range(7) for x in range(5) if bits[y * 5 + x] == "1" for a in (0, 1) for b in (0, 1)}
+    rows = b""
+    for y in range(h * scale):
+        row = bytearray(b"\0")
+        for x in range(w * scale):
+            keep = x % scale == scale // 2 and y % scale == scale // 2
+            sun = (x - 290) ** 2 + (y - 60) ** 2 < 1500
+            hill = y > 130 + 18 * ((x % 190) - 95) ** 2 // 9025
+            colour = (240, 200, 100) if sun else (92, 76, 160) if hill else (238 - y // 6, 170 - y // 4, 150 + y // 8)
+            if (x // scale, y // scale) in word:        # one dark dot per block, the other dots a little lighter: from far away it looks the same
+                colour = tuple(c - 90 for c in colour) if keep else tuple(min(255, c + 90 // (scale * scale - 1)) for c in colour)
+            row += bytes(colour)
+        rows += bytes(row)
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w * scale, h * scale, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
 
 
 def main() -> None:
@@ -102,6 +147,9 @@ def main() -> None:
         for k, v in headers.items():
             msg[k] = v
         msg.set_content(body, subtype="html" if body.startswith("<!") else "plain")
+        if "cid:poster" in body:
+            msg.add_related(poster(), "image", "png", cid="<poster>", filename="poster.png")
+            msg.set_boundary("sample-boundary")
         (HERE / f"{sid}.eml").write_bytes(msg.as_bytes())
         index.append({"id": sid, "subject": subject, "about": about, "file": f"{sid}.eml"})
     (HERE / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
