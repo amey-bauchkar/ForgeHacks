@@ -29,7 +29,7 @@ from sklearn.model_selection import train_test_split
 from bench.email_bench import wilson
 from phish import predict as P
 
-TRAIN, TEST = ["Enron", "Ling", "SpamAssasin"], ["Nazario", "CEAS_08"]
+TRAIN, TEST = ["Enron", "Ling", "SpamAssasin", "Nigerian_Fraud"], ["Nazario", "CEAS_08"]
 HERE = Path(__file__).resolve().parent
 SEED = 7
 
@@ -111,6 +111,7 @@ def evaluate(df: pd.DataFrame, high: float, low: float) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
+    ap.add_argument("--keep-settings", action="store_true", help="skip the slow search, use the settings in metrics.json")
     ap.add_argument("--eval-only", action="store_true", help="test the saved model again, no training")
     a = ap.parse_args()
     df = load(a.data)
@@ -125,15 +126,21 @@ def main() -> None:
 
     # 1. Choose settings: train on two collections, score the third, average the ranking quality (AUC).
     best = None
-    for bigrams in (False, True):
-        for by_source in (False, True):
-            for C in (0.3, 1.0, 3.0, 10.0):
+    if a.keep_settings:
+        old = json.loads((HERE / "metrics.json").read_text(encoding="utf-8"))["settings"]
+        grid = ([old["bigrams"]], [old["balance_by_source"]], [old["C"]])
+    else:
+        grid = ((False, True), (False, True), (0.3, 1.0, 3.0, 10.0))
+    for bigrams in grid[0]:
+        for by_source in grid[1]:
+            for C in grid[2]:
                 held = np.zeros(len(tr))
                 aucs = []
                 for s in TRAIN:
                     out = (tr.source == s).to_numpy()
                     held[out] = scores(fit(tr[~out], bigrams, C, by_source), tr.text[out])
-                    aucs.append(roc_auc_score(tr.y[out], held[out]))
+                    if tr.y[out].nunique() == 2:        # Nigerian_Fraud holds only scams, so it has no AUC
+                        aucs.append(roc_auc_score(tr.y[out], held[out]))
                 print(f"bigrams={bigrams!s:5} by_source={by_source!s:5} C={C:<4} AUC per left-out source "
                       f"{[round(x, 3) for x in aucs]} mean {np.mean(aucs):.4f}", flush=True)
                 if best is None or np.mean(aucs) > best[0]:
@@ -172,7 +179,7 @@ def main() -> None:
                             "before_cleaning": int(df.attrs["before"][s])} for s in TRAIN + TEST},
         "settings": {"bigrams": bigrams, "balance_by_source": by_source, "C": C, "words": len(model["weights"]),
                      "threshold_high": high, "threshold_low": low},
-        "left_out_collection_auc": dict(zip(TRAIN, aucs)), "unseen": unseen, "random_split_same_collections": easy,
+        "left_out_collection_auc": dict(zip([s for s in TRAIN if tr.y[tr.source == s].nunique() == 2], aucs)), "unseen": unseen, "random_split_same_collections": easy,
         "top_scam_words": [P._pretty(str(names[i])) for i in np.argsort(-coef)[:25]],
         "top_normal_words": [P._pretty(str(names[i])) for i in np.argsort(coef)[:25]],
         "note": "Labels mark spam as well as phishing. Nazario holds only phishing, so it can show misses but not false alarms.",

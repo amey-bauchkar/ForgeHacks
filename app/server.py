@@ -21,6 +21,7 @@ from phish import predict
 ROOT = Path(__file__).resolve().parent.parent
 STATIC, SAMPLES = ROOT / "app" / "static", ROOT / "samples"
 RUNS, METRICS = ROOT / "data" / "runs.json", ROOT / "phish" / "metrics.json"
+AI_METRICS = METRICS.with_name("ai_metrics.json")
 
 app = FastAPI(title="Inbox X-Ray + Canary Lab", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -83,7 +84,8 @@ def runs():
 
 @app.get("/api/model")
 def model_card():
-    return _json(METRICS) or {"missing": True}
+    extra = _json(AI_METRICS)
+    return {**(_json(METRICS) or {"missing": True}), **({"ai_wording": extra} if extra else {})}
 
 
 @app.get("/")

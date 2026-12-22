@@ -7,8 +7,9 @@ This is a student project and a test bench, not a finished security product.
 - It finds hidden text with fixed rules. It does not run a real browser, so unusual styling can fool it: text covered by
   another element, text over a picture, `@media` rules for special screen sizes, CSS variables, or text inside an image.
 - Hidden text is not always bad. Many newsletters hide a preview line. The app separates "hidden" from
-  "hidden and it talks to an AI", using a short list of phrases. A careful attacker can avoid those phrases. Cleaning does
-  not depend on the phrases: it removes all hidden text it finds.
+  "hidden and it talks to an AI", using a short list of phrases and a small wording model. On contest attacks from
+  unseen teams they find 92.9%, but they also flag 4.8% of normal mail. A careful attacker can still avoid them. Cleaning does not
+  depend on them: it removes all hidden text it finds.
 - **Cleaning cannot remove an instruction written in plain sight.** Our own tests include such emails, and they still work
   against some models.
 - Sender checks (SPF, DKIM, DMARC) are read from the email's own headers. In a pasted email those lines can be faked.
@@ -19,12 +20,14 @@ This is a student project and a test bench, not a finished security product.
 - It is a word-counting model. It does not understand meaning, does not open links and does not know the sender.
 - Its training emails are in English and mostly from about 2000 to 2008. Many are labelled spam, not phishing.
 - The Nazario test set contains only phishing. It can show missed scams, but not false alarms.
+- We added a fourth training collection after we saw a weak first result on Nazario, so that second test is not fully blind.
 - The score is not the chance that this email is a scam. Real inboxes have a different mix of mail than our data.
 
 ## Canary Lab
 
 - 12 emails, 3 models and a few runs per case. "Approved" means approved on this small test.
-- We wrote the attacks. We looked at public attack data for ideas, but nobody attacked our rules on purpose.
+- We wrote the attacks in the lab. The contest emails by other people test only the check in Inbox X-Ray, not these rules. Nobody
+  attacked our rules on purpose.
 - Two of the four rules are tested by continuing earlier runs (see "How we measured" in the README). This makes the rules
   easy to compare, but their results are not independent. The 95% ranges treat runs as separate, so real uncertainty is larger.
 - The leak detector looks for the secret as plain text, reversed, URL-encoded or in Base64, also when mixed. Other

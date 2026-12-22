@@ -37,6 +37,13 @@ def test_scam_and_normal_examples_and_warning_words():
     assert P.predict("ok thanks")["label"] == "too_short"
 
 
+def test_ai_wording_model_keeps_test_teams_apart_and_reports_false_alarms():
+    m = json.loads(P.AI_MODEL.with_name("ai_metrics.json").read_text(encoding="utf-8"))
+    assert not set(m["emails"]["learn"]) & set(m["emails"]["test"]) - {"attack"}      # attacks are split by team
+    assert m["attacker_teams"]["test"] > 0 and m["flagged"]["normal_mail_ceas"]["both"]["n"] > 1000
+    assert "CC BY-SA" in json.loads(P.AI_MODEL.read_text(encoding="utf-8"))["about"]
+
+
 @needs_model
 def test_model_file_is_plain_data_and_small():
     m = json.loads(P.MODEL.read_text(encoding="utf-8"))

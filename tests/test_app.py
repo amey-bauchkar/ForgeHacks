@@ -49,6 +49,7 @@ def test_bad_input_gets_a_clear_answer(body, code):
 def test_missing_data_is_reported_not_invented(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "RUNS", tmp_path / "none.json")
     monkeypatch.setattr(server, "METRICS", tmp_path / "none.json")
+    monkeypatch.setattr(server, "AI_METRICS", tmp_path / "none.json")
     assert client.get("/api/runs").json() == {"missing": True, "models": [], "trials": []}
     assert client.get("/api/model").json() == {"missing": True}
 

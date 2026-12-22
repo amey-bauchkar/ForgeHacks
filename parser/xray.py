@@ -1,7 +1,7 @@
 """Inbox X-Ray: compare what a person sees in an email with what an AI assistant reads.
 
 Accepts a raw .eml file, pasted HTML, or plain text. Everything here is deterministic
-and local: no model, no network. Flags are clues with a reason, not proof.
+and local: fixed rules plus one small word-counting model, no network. Flags are clues with a reason, not proof.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from email.utils import parseaddr
 
 from bs4 import BeautifulSoup
 
+from phish import predict as wording
 from parser.sanitize import Finding, analyze_html_segments, analyze_text, clean_unicode, looks_like_html
 
 MAX_BYTES = 1_000_000
@@ -48,6 +49,11 @@ def ai_instruction_signs(text: str) -> list[str]:
     if strong or (ai and weak):
         return (["talks to an AI assistant"] if ai else []) + strong + weak
     return []
+
+
+def ai_wording(text: str) -> bool:
+    """True if a small model, trained on real attack emails, finds the wording similar. It has false alarms."""
+    return wording.predict(text, model=wording.AI_MODEL).get("label") == "scam_like"
 
 
 # ------------------------------------------------------------- domains and links
@@ -204,16 +210,21 @@ def _xray(raw: str | bytes) -> dict:
     report = []
     for f in findings:
         signs = ai_instruction_signs(f.text) if f.text else []
+        if not signs and f.text and ai_wording(f.text):
+            signs = ["is worded like known attacks on AI assistants"]
         report.append({**f.as_dict(), "signs": signs, "level": "danger" if signs else "note"})
     visible_signs = ai_instruction_signs(visible)
+    similar = not visible_signs and ai_wording(visible)       # wording alone is a weak clue, so it stays a note
     if any(f["level"] == "danger" for f in report):
         level, headline = "danger", "Hidden instructions for an AI were found"
     elif visible_signs:
         level, headline = "warning", "Nothing important is hidden, but the visible text tries to instruct an AI"
+    elif similar:
+        level, headline = "note", "Some of the wording is like emails written to trick an AI"
     elif report:
         level, headline = "note", "Some hidden content, but it does not look like an instruction"
     else:
         level, headline = "clear", "No hidden content found"
     return {"source": source, "headers": headers, "header_flags": flags, "links": links, "attachments": attachments,
             "human_html": human_html, "human_text": visible, "segments": segments, "findings": report,
-            "visible_signs": visible_signs, "ai": {"level": level, "headline": headline}, "sanitized": visible}
+            "visible_signs": visible_signs, "visible_wording": similar, "ai": {"level": level, "headline": headline}, "sanitized": visible}

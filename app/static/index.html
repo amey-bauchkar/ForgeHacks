@@ -107,7 +107,15 @@
 <dialog id="paste" aria-labelledby="paste-title">
   <form method="dialog">
     <h2 id="paste-title">Check your own email</h2>
-    <p>Paste an email, its HTML, or choose an .eml file. It is checked in memory and not saved. Remove private details first.</p>
+    <p>Drop an .eml file on this page, choose it below, or paste the email. It is checked in memory and not saved. If someone else hosts this app, remove private details first.</p>
+    <details><summary>How to get the .eml file</summary>
+      <ul>
+        <li><b>Gmail in a browser:</b> open the email, press the three dots next to Reply, then “Download message”.</li>
+        <li><b>Outlook on the web:</b> open the email, press the three dots, then look for “Save” or “Download” as EML.</li>
+        <li><b>Apple Mail:</b> choose File, “Save As”, then the format “Raw Message Source”.</li>
+      </ul>
+      <p>Names can differ between versions. Copying only the text also works, but then hidden parts can be lost.</p>
+    </details>
     <textarea id="raw" rows="12" spellcheck="false" aria-label="Email text"></textarea>
     <input id="file" type="file" accept=".eml,.html,.htm,.txt,message/rfc822" aria-label="Choose an .eml file">
     <p id="paste-error" class="error" role="alert"></p>

@@ -13,6 +13,7 @@ from collections import Counter
 from pathlib import Path
 
 MODEL = Path(__file__).resolve().parent / "model.json"
+AI_MODEL = MODEL.with_name("ai_model.json")       # text that tries to instruct an AI assistant
 
 _URL = re.compile(r"(?:https?\s?:\s?/\s?/|www\s?\.\s?)\S{0,300}")
 _MAIL = re.compile(r"[\w.+-]{1,64}\s?@\s?[\w-]{1,63}(?:\s?\.\s?[\w-]{1,63}){1,4}")
@@ -33,9 +34,9 @@ def terms(text: str, bigrams: bool) -> list[str]:
     return w + [f"{a} {b}" for a, b in zip(w, w[1:])] if bigrams else w
 
 
-@functools.lru_cache(maxsize=1)
-def load() -> dict | None:
-    return json.loads(MODEL.read_text(encoding="utf-8")) if MODEL.exists() else None
+@functools.lru_cache(maxsize=4)
+def load(path: Path) -> dict | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def _pretty(term: str) -> str:
@@ -43,9 +44,9 @@ def _pretty(term: str) -> str:
     return f"repeated {MARKERS[a]}" if a == b and a in MARKERS else " ".join(MARKERS.get(w, w) for w in term.split())
 
 
-def predict(text: str, top: int = 8) -> dict:
+def predict(text: str, top: int = 8, model: Path | None = None) -> dict:
     """Return the scam score, a cautious label and the words that mattered most."""
-    m = load()
+    m = load(model or MODEL)
     if m is None:
         return {"available": False}
     counts = Counter(t for t in terms(text, m["bigrams"]) if t in m["weights"])

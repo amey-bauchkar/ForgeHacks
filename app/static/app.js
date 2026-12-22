@@ -88,6 +88,7 @@ function render(r) {
   const items = r.findings.map((f) => el("li", {}, el("b", { textContent: KIND[f.kind] || f.kind }),
     f.level === "danger" ? `${f.reason}. It ${f.signs.join(", ")}.` : `${f.reason}.`));
   if (r.visible_signs.length) items.push(el("li", {}, el("b", { textContent: "In plain sight" }), `The visible text ${r.visible_signs.join(", ")}. Cleaning cannot remove this.`));
+  if (r.visible_wording) items.push(el("li", {}, el("b", { textContent: "Wording" }), "A small model finds the visible text similar to emails that people wrote to trick an AI. It can be wrong, so read the email yourself."));
   $("findings").replaceChildren(...items);
 
   renderScam(r);
@@ -140,13 +141,28 @@ async function startXray() {
   $("samples").querySelector("button")?.click();
 }
 
-$("own").onclick = () => { $("paste-error").textContent = ""; $("paste").showModal(); };
-$("file").onchange = async () => {
-  const f = $("file").files[0];
+const openPaste = () => { $("paste-error").textContent = ""; if (!$("paste").open) $("paste").showModal(); };
+$("own").onclick = openPaste;
+// Drop an email file anywhere on the page to check it.
+const hasFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragover", (e) => { if (hasFile(e)) { e.preventDefault(); document.body.classList.add("dropping"); } });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+addEventListener("drop", async (e) => {
+  if (!hasFile(e)) return;
+  e.preventDefault();
+  document.body.classList.remove("dropping");
+  const f = e.dataTransfer.files[0];
   if (!f) return;
+  location.hash = "/xray";
+  openPaste();
+  await runFile(f);
+});
+$("file").onchange = () => { if ($("file").files[0]) runFile($("file").files[0]); };
+async function runFile(f) {
+  if (/\.msg$/i.test(f.name)) { $("paste-error").textContent = "This is an Outlook .msg file. Save the email as .eml and try again."; $("file").value = ""; return; }
   if (f.size > 1_000_000) { $("paste-error").textContent = "This file is larger than 1 MB. Remove attachments and try again."; return; }
   await runOwn(f);
-};
+}
 $("check").onclick = () => runOwn($("raw").value);
 async function runOwn(body) {
   $("paste-error").textContent = "";
@@ -420,13 +436,20 @@ function drawCards(m) {
   if (m.missing) out.push(card("The scam check", "Missing: the model has not been trained yet. The README explains how."));
   else {
     const n = m.unseen.Nazario, c = m.unseen.CEAS_08, e = m.random_split_same_collections;
-    out.push(card("The scam check", `A small word-counting model (${m.settings.words.toLocaleString()} words, no large language model). It learned from three old email collections: Enron, Ling and SpamAssassin.`,
-      `On phishing it had never seen (Nazario), it caught only ${pc(n.scam_caught)}, and marked ${pc(n.scam_at_least_unsure)} as at least “unsure”. It misses many phishing emails, so no warning does not mean safe.`,
+    out.push(card("The scam check", `A small word-counting model (${m.settings.words.toLocaleString()} words, no large language model). It learned from four old email collections: Enron, Ling, SpamAssassin and Nigerian Fraud.`,
+      `On phishing it had never seen (Nazario), it caught ${pc(n.scam_caught)}, and marked ${pc(n.scam_at_least_unsure)} as at least “unsure”. It misses many phishing emails, so no warning does not mean safe.`,
       `On another unseen collection (CEAS 2008), it caught ${pc(c.scam_caught)} of spam and wrongly flagged ${pc(c.normal_wrongly_flagged)} of normal mail.`,
       `On a random split of its own training collections, F1 is ${e.f1}. On unseen CEAS mail it is ${c.f1}. We show both because the first number alone would flatter the model.`),
     card("What the scam check does not prove", "Its training emails are mostly from 2000 to 2008, in English, and labelled spam more often than phishing. New scams may look different.",
       "It judges words only. It does not know if a sender is real, and a well-written scam can score low.",
       "The score is a warning sign, not a decision. When unsure, contact the sender another way."));
+  }
+  if (m.ai_wording) {
+    const f = m.ai_wording.flagged, all = f.attacks_unseen_teams, normal = f.normal_mail_ceas;
+    out.push(card("Attacks written by other people", `Microsoft ran a public contest, LLMail-Inject, where teams wrote emails to trick an AI mail assistant. We tested our check on ${all.both.n.toLocaleString()} of those emails, from teams that it had never seen.`,
+      `Our phrase list alone found ${pc(all.phrases)}. Together with a small model trained on other teams' emails, it finds ${pc(all.both)}.`,
+      `The cost: it also flags ${pc(normal.both)} of normal CEAS 2008 mail, and ${pc(f.phishing_nazario.both)} of ordinary phishing. So wording alone gives only a mild note.`,
+      "This tests the check in Inbox X-Ray. The Canary Lab runs still use the attacks that we wrote."));
   }
   $("cards").replaceChildren(...out);
 }

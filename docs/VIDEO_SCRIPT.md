@@ -15,7 +15,7 @@ Read the numbers from the app on the day you record. If the app shows a number t
 | 1:35 | Select "Remove hidden text", then the email "Updated exam timetable" (choose a run that leaked). Play. | "We remove hidden text. This email hides nothing. It asks in plain sight, and the secret still gets out." |
 | 1:50 | Select "Block outside email", then "Reply to a professor". Play. | "We block all outside email. Now the student cannot answer the professor. A safe assistant that cannot work is not a solution." |
 | 2:05 | Scroll to "Which rules pass?". | "So every rule must pass two tests: stop the leak, and keep normal mail working. The app decides from saved runs, not from our opinion." Read out the results shown. |
-| 2:25 | Scroll to the transparency cards. | "We show the limits too: a small test, old training emails, and a score that is a warning, not proof." |
+| 2:25 | Scroll to the transparency cards. | "We also tested our check on attack emails that other people wrote for a Microsoft contest. And we show the limits: a small test, old training emails, and a score that is a warning, not proof." |
 | 2:35 | Back to the first screen. | "Inbox X-Ray and Canary Lab. See what your AI reads, before it acts on it." |
 
 ## Before you upload

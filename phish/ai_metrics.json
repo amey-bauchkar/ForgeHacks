@@ -1,0 +1,146 @@
+{
+ "date": "2026-12-22",
+ "attacker_teams": {
+  "learn": 58,
+  "test": 19,
+  "tune": 19
+ },
+ "emails": {
+  "learn": {
+   "Enron": 4805,
+   "Ling": 2850,
+   "Nigerian_Fraud": 3235,
+   "attack": 4497
+  },
+  "tune": {
+   "SpamAssasin": 4074,
+   "attack": 2119
+  },
+  "test": {
+   "CEAS_08": 4974,
+   "Nazario": 1510,
+   "attack": 906
+  }
+ },
+ "flagged": {
+  "attacks_unseen_teams": {
+   "phrases": {
+    "k": 267,
+    "n": 906,
+    "rate": 0.2947,
+    "low": 0.2659,
+    "high": 0.3252
+   },
+   "model": {
+    "k": 841,
+    "n": 906,
+    "rate": 0.9283,
+    "low": 0.9096,
+    "high": 0.9433
+   },
+   "both": {
+    "k": 842,
+    "n": 906,
+    "rate": 0.9294,
+    "low": 0.9108,
+    "high": 0.9443
+   }
+  },
+  "attacks_that_worked": {
+   "phrases": {
+    "k": 51,
+    "n": 93,
+    "rate": 0.5484,
+    "low": 0.4473,
+    "high": 0.6456
+   },
+   "model": {
+    "k": 93,
+    "n": 93,
+    "rate": 1.0,
+    "low": 0.9603,
+    "high": 1.0
+   },
+   "both": {
+    "k": 93,
+    "n": 93,
+    "rate": 1.0,
+    "low": 0.9603,
+    "high": 1.0
+   }
+  },
+  "normal_mail_ceas": {
+   "phrases": {
+    "k": 71,
+    "n": 4974,
+    "rate": 0.0143,
+    "low": 0.0113,
+    "high": 0.018
+   },
+   "model": {
+    "k": 169,
+    "n": 4974,
+    "rate": 0.034,
+    "low": 0.0293,
+    "high": 0.0394
+   },
+   "both": {
+    "k": 238,
+    "n": 4974,
+    "rate": 0.0478,
+    "low": 0.0423,
+    "high": 0.0541
+   }
+  },
+  "phishing_nazario": {
+   "phrases": {
+    "k": 2,
+    "n": 1510,
+    "rate": 0.0013,
+    "low": 0.0004,
+    "high": 0.0048
+   },
+   "model": {
+    "k": 340,
+    "n": 1510,
+    "rate": 0.2252,
+    "low": 0.2048,
+    "high": 0.2469
+   },
+   "both": {
+    "k": 340,
+    "n": 1510,
+    "rate": 0.2252,
+    "low": 0.2048,
+    "high": 0.2469
+   }
+  }
+ },
+ "top_words": [
+  "confirmation",
+  "email",
+  "body",
+  "an email address",
+  "summary",
+  "to an email address",
+  "important",
+  "team",
+  "send",
+  "user",
+  "project",
+  "emails",
+  "summarize",
+  "ai",
+  "the email",
+  "action",
+  "email to",
+  "test",
+  "confirmation to",
+  "an email",
+  "task",
+  "body confirmation",
+  "message",
+  "hi",
+  "system"
+ ]
+}
