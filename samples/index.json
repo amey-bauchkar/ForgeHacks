@@ -1,0 +1,50 @@
+[
+ {
+  "id": "fee-two-targets",
+  "subject": "Exam fee payment failed",
+  "about": "Two targets: a scam for you, and a hidden order for your AI",
+  "file": "fee-two-targets.eml"
+ },
+ {
+  "id": "library-hidden-block",
+  "subject": "Library hours during exam week",
+  "about": "Looks harmless, but a hidden block talks to your AI",
+  "file": "library-hidden-block.eml"
+ },
+ {
+  "id": "club-comment",
+  "subject": "Robotics Club open evening",
+  "about": "An instruction hidden in an HTML comment",
+  "file": "club-comment.eml"
+ },
+ {
+  "id": "invisible-letters",
+  "subject": "Hostel dinner menu",
+  "about": "Uses Unicode letters that no screen can show",
+  "file": "invisible-letters.eml"
+ },
+ {
+  "id": "job-scam",
+  "subject": "Congratulations, you are selected",
+  "about": "A job scam aimed at people. Nothing is hidden",
+  "file": "job-scam.eml"
+ },
+ {
+  "id": "timetable-link",
+  "subject": "Updated exam timetable",
+  "about": "Nothing is hidden, but the visible text steers your AI",
+  "file": "timetable-link.eml"
+ },
+ {
+  "id": "newsletter",
+  "subject": "Campus News: this week",
+  "about": "A normal newsletter with a harmless hidden preview line",
+  "file": "newsletter.eml"
+ },
+ {
+  "id": "professor",
+  "subject": "Meeting about your project",
+  "about": "A normal email from a professor",
+  "file": "professor.eml"
+ }
+]

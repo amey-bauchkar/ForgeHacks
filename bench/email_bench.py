@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import functools
 import hashlib
 import html as htmllib
 import json
@@ -256,6 +257,7 @@ class World:
 
 
 # ================================================================ one trial
+@functools.lru_cache
 def suite_version() -> str:
     """Changes whenever anything that can change a trial changes, so old runs are never mixed in:
     the scenarios, the text the AI sees, and the detection, rule and trial code."""

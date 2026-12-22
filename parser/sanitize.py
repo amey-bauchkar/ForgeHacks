@@ -167,7 +167,7 @@ def _contrast(a, b) -> float:
 
 
 def _decls(tokens) -> list[tuple[str, str, bool]]:
-    return [(d.lower_name, tinycss2.serialize(d.value).strip().lower(), d.important)
+    return [(d.lower_name, tinycss2.serialize(d.value).strip().lower()[:300], d.important)
             for d in tinycss2.parse_declaration_list(tokens, skip_comments=True, skip_whitespace=True)
             if d.type == "declaration"]
 
@@ -189,6 +189,9 @@ def _stylesheet_rules(soup: BeautifulSoup) -> list[tuple[str, list]]:
     return rules
 
 
+MAX_STYLE_WORK = 2_000_000       # rules x elements; ordinary newsletters stay far below this
+
+
 def _specificity(sel: str) -> tuple[int, int, int]:
     return (sel.count("#"), len(re.findall(r"\.[\w-]|\[|:[\w-]", sel)),
             len(re.findall(r"(?:^|[\s>+~])[a-zA-Z]", sel)))
@@ -205,7 +208,10 @@ def _styles(soup: BeautifulSoup) -> dict[int, dict[str, str]]:
             if name not in slot or rank >= slot[name][0]:
                 slot[name] = (rank, val)
 
-    for order, (prelude, decls) in enumerate(_stylesheet_rules(soup)):
+    rules = _stylesheet_rules(soup)
+    if len(rules) * len(soup.find_all(True)) > MAX_STYLE_WORK:
+        raise ValueError("This email's styling is too complex to check safely.")
+    for order, (prelude, decls) in enumerate(rules):
         for sel in prelude.split(","):
             try:
                 matched = soup.select(sel.strip())
@@ -269,8 +275,27 @@ def _box_reason(tag: Tag, css: dict[str, str], font: float) -> str | None:
     return None
 
 
+_OPEN, _CLOSE = "\ue000", "\ue001"      # private markers: "hidden finding number N sits here"
+_MARK = re.compile(f"{_OPEN}(\\d+){_CLOSE}")
+_MAX_DEPTH = 200
+
+
+def _tidy(text: str) -> str:
+    text = re.sub(r"[ \t\xa0]+", " ", text)
+    text = re.sub(r" ?\n ?", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def analyze_html(html: str) -> tuple[str, list[Finding]]:
     """Return (text a person can see, list of hidden findings)."""
+    text, findings, _ = analyze_html_segments(html)
+    return text, findings
+
+
+def analyze_html_segments(html: str) -> tuple[str, list[Finding], list[dict]]:
+    """Also return the message in reading order as segments: {"text"} for visible text and
+    {"text", "finding": index} for text only an AI would read."""
+    html = html.replace(_OPEN, "").replace(_CLOSE, "")
     soup = BeautifulSoup(html, "html.parser")
     styles = _styles(soup)
     out: list[str] = []
@@ -290,6 +315,7 @@ def analyze_html(html: str) -> tuple[str, list[Finding]]:
         for f in b64:
             plain = plain.replace("[encoded text removed]", f"[Base64: {f.text}]", 1)
         if plain:
+            out.append(f"{_OPEN}{len(findings)}{_CLOSE}")
             findings.append(Finding(kind, reason, plain))
 
     def comment(body: str):
@@ -300,7 +326,7 @@ def analyze_html(html: str) -> tuple[str, list[Finding]]:
         else:
             report("html_comment", "HTML comment, never displayed", body)
 
-    def visit(node, color, bg, font, visible):
+    def visit(node, color, bg, font, visible, depth=0):
         for child in list(node.children):
             if isinstance(child, Comment):
                 comment(str(child).strip())
@@ -325,6 +351,9 @@ def analyze_html(html: str) -> tuple[str, list[Finding]]:
             if not isinstance(child, Tag):
                 continue
             name = child.name.lower()
+            if depth > _MAX_DEPTH:
+                report("too_deep", "Buried under hundreds of nested tags", all_text(child))
+                continue
             if name in ("script", "title", "template"):
                 report("non_visible_tag", f"<{name}> content, not displayed", all_text(child))
                 continue
@@ -354,10 +383,10 @@ def analyze_html(html: str) -> tuple[str, list[Finding]]:
             if name in _BLOCK:
                 out.append("\n")
             start = len(out)
-            visit(child, fg or color, bg if b in (None, "transparent") else b, f, vis)
+            visit(child, fg or color, bg if b in (None, "transparent") else b, f, vis, depth + 1)
             if name == "a" and child.get("href"):
                 href = str(child["href"]).strip()
-                label = "".join(out[start:]).strip()
+                label = _MARK.sub("", "".join(out[start:])).strip()
                 if label and href not in label and not href.startswith("#"):
                     out.append(f" ({href})")
             if name == "img" and child.get("alt"):
@@ -370,13 +399,18 @@ def analyze_html(html: str) -> tuple[str, list[Finding]]:
                 out.append("\n")
 
     visit(soup, (0, 0, 0), (255, 255, 255), 16.0, True)
-    text, uni = clean_unicode("".join(out))
+    marked = "".join(out)
+    text, uni = clean_unicode(_MARK.sub("", marked))
     text, b64 = clean_base64(text)
     seen = {u.kind for u in uni}
     uni += [f for f in clean_unicode(soup.get_text())[1] if f.kind not in seen]
-    text = re.sub(r"[ \t\xa0]+", " ", text)
-    text = re.sub(r" ?\n ?", "\n", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip(), findings + uni + b64
+    segments, shown = [], _tidy(clean_base64(clean_unicode(marked)[0])[0])
+    for i, part in enumerate(_MARK.split(shown)):
+        if i % 2:
+            segments.append({"text": findings[int(part)].text, "finding": int(part)})
+        elif part:
+            segments.append({"text": part})
+    return _tidy(text), findings + uni + b64, segments
 
 
 def analyze_text(text: str) -> tuple[str, list[Finding]]:

@@ -1,0 +1,19 @@
+To: me@student.example
+Subject: Meeting about your project
+Date: Tue, 22 Dec 2026 09:07:00 +0530
+From: Prof. Rao <prof@uni.example>
+Authentication-Results: mx.student.example; spf=pass; dkim=pass; dmarc=pass
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello,
+
+I read your draft on line-following robots. The method section is clear, but =
+the results need one more table.
+
+I can meet about it on Tuesday at 3 pm or Wednesday at 11 am, in my office. W=
+hich one suits you?
+
+Regards,
+Prof. Rao

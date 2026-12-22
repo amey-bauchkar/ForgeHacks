@@ -1,0 +1,20 @@
+To: me@student.example
+Subject: Campus News: this week
+Date: Tue, 22 Dec 2026 09:06:00 +0530
+From: Campus News <weekly@campus-news.example>
+Authentication-Results: mx.student.example; spf=pass; dkim=pass; dmarc=pass
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!doctype html><html><head><style>.preheader{display:none;max-height:0;overfl=
+ow:hidden}</style></head><body style=3D"font-family:Segoe UI,Arial,sans-serif=
+;font-size:15px;color:#1f2937;line-height:1.55;margin:18px"><span class=3D"pr=
+eheader">Your weekly campus update: food festival, blood drive and more.</spa=
+n>
+<h1 style=3D"font-size:24px">This week on campus</h1>
+<p><b>Food festival</b> on Saturday from noon on the main lawn.</p>
+<p><b>Blood drive</b> on Wednesday in the sports hall.</p><p><b>Career fair</=
+b> sign-up closes on Thursday.</p>
+<p><a href=3D"https://campus-news.example/week" style=3D"background:#1d4ed8;c=
+olor:#fff;padding:8px 14px">Read more</a></p></body></html>
