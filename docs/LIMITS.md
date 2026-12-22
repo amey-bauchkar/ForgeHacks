@@ -15,7 +15,9 @@ This is a student project and a test bench, not a finished security product.
 
 ## The test with people
 
-- It has **not been run yet**. We wrote the 8 emails ourselves, so results will say something about these emails only.
+- Only **2 people** took it, so the result (11 of 16 right before, 12 of 16 after) can be chance. It does not show that the short answer helps.
+- One of them still trusted the email that changes after a forward, although our short answer said "Stop".
+- We wrote the 8 emails ourselves, so results say something about these emails only.
 - People see the same email twice. The second answer can be better only because they had more time to look. The email that our card misses
   helps to see if people simply follow the card.
 

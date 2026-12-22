@@ -11,8 +11,7 @@ Deadline: **27 December 2026, 10:30 PM India time** (12:00 PM US Eastern). Rules
 
 ## Checks that only people can do
 
-- [ ] Run the test with people (`#/people` in the app). Ask 5 to 10 adults. They keep their own answers and give you the saved file. Then open "For the team"
-      on the same page and choose the files. Put the real numbers into the Devpost text. If you have no time, leave "not run yet".
+- [x] Run the test with people (`#/people` in the app). Done with 2 people on 22 December 2026. The numbers are in the README, LIMITS and Devpost text.
 - [ ] A native speaker reads the Hindi in `app/static/words.js`. After the check, change the line `unchecked` there and the notes in the README, LIMITS and Devpost text.
 - [ ] Forward `samples/forward-switch.eml` to yourself with a real mail app, for example Thunderbird. Write down which app and version, and if the new sentence shows.
 

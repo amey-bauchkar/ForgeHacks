@@ -63,8 +63,9 @@ caught 46.9%, and marked 68.4% as at least "unsure". We show this in the app, be
 
 The short answer, on words alone, warned about 59% of phishing emails that we had not looked at, and about 3.6% of 17,312 normal emails.
 
-A test with people is ready inside the app: 8 emails, one answer before and one after our short answer. **It has not been run yet.** (If you run it, put the
-real numbers here. If not, leave this sentence as it is.)
+A test with people is ready inside the app: 8 emails, one answer before and one after our short answer. So far only **2 people** took it.
+Right answers were 11 of 16 before our short answer and 12 of 16 after it. One answer changed to right and none to wrong. Nobody spotted the trick that
+our short answer misses (0 of 2). This is a first try and far too small to show that the short answer helps.
 
 We also tested our AI-attack check on emails that other people wrote for Microsoft's public LLMail-Inject contest. Our phrase list alone
 found 29.5%. With a small model trained on other teams' emails it found 92.9%, and wrongly flagged 4.8% of normal mail.

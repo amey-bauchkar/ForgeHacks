@@ -58,7 +58,9 @@ watch in 3D what changes: the canary flies to the attacker, or the gate stops it
 
 **A small test with people** is built in, because we want to know if the short answer really helps. Eight invented emails, one answer before
 and one after our card. One of the tricks is an email that our card misses, to see if people trust the card too much. No names,
-nothing is sent, and answers stay in the browser until the person saves a file. **It has not been run yet, so there are no results.**
+nothing is sent, and answers stay in the browser until the person saves a file. So far only **2 people** took it (22 December 2026):
+right answers were 11 of 16 before our card and 12 of 16 after it. One answer changed to right, none changed to wrong, and nobody spotted the trick that our
+card misses (0 of 2). This is far too small to show that the card helps.
 
 ## Results
 
