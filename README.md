@@ -192,7 +192,7 @@ secret that is described in other words, and "approved" never means "safe everyw
 - Scam data: "Phishing Email Dataset" by Naser Abdullah Alam on Kaggle, CC BY-SA 4.0. The dataset page asks to cite
   [Al-Subaiey et al.](https://arxiv.org/abs/2405.11619). `phish/model.json` and `phish/metrics.json` are derived from it and
   use the same licence.
-- Built with FastAPI, Beautiful Soup, tinycss2, scikit-learn and pytest. The code and texts were written with the help of Claude
-  Code, an AI coding tool.
+- Built with FastAPI, Beautiful Soup, tinycss2, scikit-learn and pytest. The code and texts were written with the help of an AI
+  coding tool.
 
 Code licence: [MIT](LICENSE).

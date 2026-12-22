@@ -81,5 +81,5 @@ More attacks written by other people, more runs per case, a guard that understan
 
 ## Work before this repo
 
-We wrote planning notes and a small throwaway test earlier in the hackathon. The code in this repo was written new. We used Claude Code,
-an AI coding tool, to write code and texts. Datasets and related projects are credited in the README.
+We wrote planning notes and a small throwaway test earlier in the hackathon. The code in this repo was written new. We used an AI
+coding tool to write code and texts. Datasets and related projects are credited in the README.

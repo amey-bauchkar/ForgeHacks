@@ -25,7 +25,7 @@ Deadline: **27 December 2026, 10:30 PM India time** (12:00 PM US Eastern). Rules
 - [ ] Title, short description and written description (copy from `docs/DEVPOST.md`, change it to your own voice).
 - [ ] The description covers: problem and users, technical approach and how AI is used, real-world impact.
 - [ ] Earlier work is stated. We made planning notes and a small throwaway test before this repo. Say so.
-- [ ] AI help is stated: this code and these texts were written with Claude Code.
+- [ ] AI help is stated: this code and these texts were written with an AI coding tool.
 - [ ] Public video on YouTube or Vimeo, 3 minutes or less. **No video means not eligible.**
 - [ ] Public GitHub link. **No code means not eligible.**
 - [ ] Screenshots from `docs/images/`.
