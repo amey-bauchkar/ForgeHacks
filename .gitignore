@@ -12,3 +12,4 @@ __pycache__/
 raw_data/
 *.zip
 *.log
+.claude/

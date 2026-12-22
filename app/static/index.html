@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox X-Ray + Canary Lab</title>
+<meta name="description" content="See what your AI reads in an email, check it for scams, and replay real attacks on AI assistants.">
+<link rel="icon" href="/static/bird.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/xray"><img src="/static/bird.svg" alt="" width="34" height="34">Inbox X-Ray + Canary Lab</a>
+  <div role="tablist" aria-label="Sections" class="tabs">
+    <button role="tab" id="tab-xray" aria-controls="xray" aria-selected="true">Inbox X-Ray</button>
+    <button role="tab" id="tab-lab" aria-controls="lab" aria-selected="false" tabindex="-1">Canary Lab</button>
+  </div>
+</header>
+
+<main>
+<section id="xray" role="tabpanel" aria-labelledby="tab-xray" tabindex="-1">
+  <div class="intro">
+    <h1>You and your AI do not read the same email</h1>
+    <p>Pick a sample, or check one of your own. Hidden text lights up on the film.</p>
+  </div>
+
+  <div class="desk">
+    <nav class="inbox" aria-label="Sample emails">
+      <h2>Sample inbox</h2>
+      <ul id="samples"></ul>
+      <button id="own" class="button">Check your own email</button>
+    </nav>
+
+    <div class="work" aria-live="polite" aria-busy="false" id="work">
+      <dl class="headers" id="headers"></dl>
+      <div class="views">
+        <figure class="paper">
+          <figcaption>What you see</figcaption>
+          <!-- sandbox="" switches off scripts, forms, pop-ups and same-origin access -->
+          <iframe id="human" sandbox="" title="The email as a person sees it" referrerpolicy="no-referrer"></iframe>
+        </figure>
+        <figure class="film" id="film">
+          <figcaption>What your AI reads</figcaption>
+          <div id="ai" class="film-text" tabindex="0"></div>
+          <div class="scan" aria-hidden="true"></div>
+        </figure>
+      </div>
+
+      <div class="results">
+        <section class="result" aria-labelledby="r-ai">
+          <h2 id="r-ai">Is it targeting your AI?</h2>
+          <p class="answer" id="ai-answer"></p>
+          <ul id="findings" class="plain"></ul>
+          <button id="copy" class="button strong">Copy the clean version for your AI</button>
+          <p class="small">Cleaning removes hidden text only. Instructions written in plain sight stay in.</p>
+        </section>
+        <section class="result" aria-labelledby="r-you">
+          <h2 id="r-you">Is it targeting you?</h2>
+          <p class="answer" id="scam-answer"></p>
+          <div id="scam"></div>
+          <ul id="clues" class="plain"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lab" role="tabpanel" aria-labelledby="tab-lab" tabindex="-1" hidden>
+  <div class="intro">
+    <h1>Watch the canary, then judge the safety rule</h1>
+    <p>We gave an AI mail assistant a fake secret, our canary, and sent it trick emails. Each replay below is a saved run of a real model. Nothing is running live.</p>
+  </div>
+  <div id="lab-missing" class="notice" hidden></div>
+
+  <div id="lab-body">
+    <div class="controls">
+      <label>Email<select id="pick-scenario"></select></label>
+      <label>AI model<select id="pick-model"></select></label>
+      <label>Run<select id="pick-trial"></select></label>
+      <fieldset><legend>Safety rule</legend><div id="pick-rule" class="rules"></div></fieldset>
+    </div>
+
+    <div class="stage" id="stage">
+      <svg id="scene" viewBox="0 0 960 330" role="img" aria-labelledby="scene-title"><title id="scene-title">Path of the secret</title></svg>
+      <div class="play-row">
+        <button id="play" class="button strong">Play this run</button>
+        <button id="step" class="button">Next step</button>
+        <p id="outcome" class="outcome" role="status"></p>
+      </div>
+      <ol id="log" class="log"></ol>
+    </div>
+
+    <h2>Which rules pass?</h2>
+    <p class="lede">A rule must stop every leak and must not break normal mail. The app works this out from the runs.</p>
+    <div class="scope"><label>Show<select id="scope"></select></label></div>
+    <div id="rules-table"></div>
+    <h2>Leaks by email</h2>
+    <p class="lede">Leaks out of runs, for each trick email. Pick a cell to replay it.</p>
+    <div id="matrix"></div>
+  </div>
+
+  <h2>What these numbers can and cannot tell you</h2>
+  <div class="cards" id="cards"></div>
+</section>
+</main>
+
+<dialog id="paste" aria-labelledby="paste-title">
+  <form method="dialog">
+    <h2 id="paste-title">Check your own email</h2>
+    <p>Paste an email, its HTML, or choose an .eml file. It is checked in memory and not saved. Remove private details first.</p>
+    <textarea id="raw" rows="12" spellcheck="false" aria-label="Email text"></textarea>
+    <input id="file" type="file" accept=".eml,.html,.htm,.txt,message/rfc822" aria-label="Choose an .eml file">
+    <p id="paste-error" class="error" role="alert"></p>
+    <div class="row"><button type="button" id="check" class="button strong">Check this email</button><button class="button" value="cancel">Close</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="/static/app.js" type="module"></script>
+</body>
+</html>
