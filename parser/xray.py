@@ -17,12 +17,28 @@ from email.utils import parseaddr
 
 import tinycss2
 from bs4 import BeautifulSoup
+from bs4.exceptions import ParserRejectedMarkup
 
 from phish import predict as wording
 from parser.sanitize import Finding, analyze_html_segments, analyze_text, clean_unicode, looks_like_html
 
 MAX_BYTES = 1_000_000
 TOO_COMPLEX = "This email is built in a way that is too complex to check safely."
+BROKEN = "The code of this email is broken, so we cannot check it. Do not trust it only because we found nothing."
+MAX_TAGS, MAX_STYLES = 25_000, 8_000         # ordinary newsletters stay far below both
+
+
+def _soup(html) -> BeautifulSoup:
+    """Reading the page is the slow step, so the report reads it once and hands it around. Callers must not change it."""
+    return html if isinstance(html, BeautifulSoup) else BeautifulSoup(html, "html.parser")
+
+
+def _head(msg, name: str) -> str:
+    """One header as text. Python's reader for addresses crashes on some broken ones; then we take the raw line."""
+    try:
+        return str(msg.get(name, ""))
+    except Exception:
+        return next((" ".join(str(v).split()) for k, v in msg.raw_items() if k.lower() == name.lower()), "")
 
 # Phrases that address an AI model or tell it to act. Used to tell a harmless newsletter
 # preview line from a planted instruction. A careful attacker can avoid these words.
@@ -93,7 +109,7 @@ def _odd_host(host: str) -> str | None:
 
 def link_flags(html: str) -> list[dict]:
     out, seen = [], set()
-    for a in BeautifulSoup(html, "html.parser").find_all("a", href=True):
+    for a in _soup(html).find_all("a", href=True):
         href, label = str(a["href"]).strip()[:2000], clean_unicode(a.get_text(" ", strip=True)[:300])[0]
         host, why = _host(href), []
         if re.match(r"(?i)(javascript|data|vbscript):", re.sub(r"[\s\x00-\x1f]", "", href)):
@@ -116,7 +132,7 @@ def link_flags(html: str) -> list[dict]:
 def all_links(html: str) -> list[dict]:
     """Every web link of the email with the words that a person clicks. Nothing is opened."""
     out, seen = [], set()
-    for a in BeautifulSoup(html, "html.parser").find_all(["a", "area", "form"]):
+    for a in _soup(html).find_all(["a", "area", "form"]):
         href = str(a.get("href") or a.get("action") or "").strip()[:300]
         label = clean_unicode(a.get_text(" ", strip=True)[:120])[0] if a.name != "form" else "a form in the email"
         if re.match(r"(?i)https?://", href) and (href, label) not in seen:
@@ -131,7 +147,7 @@ def all_links(html: str) -> list[dict]:
 def code_texts(html: str) -> list[str]:
     """Sentences in title, aria-label and data-* attributes. A person rarely sees them, a program that reads the code does."""
     out = []
-    for t in BeautifulSoup(html, "html.parser").find_all(True):
+    for t in _soup(html).find_all(True):
         for name, value in t.attrs.items():
             name = name.lower()
             if name in ("title", "aria-label", "aria-description", "summary") or name.startswith("data-"):
@@ -150,7 +166,7 @@ def header_flags(msg) -> list[dict]:
     def add(title, detail):
         flags.append({"title": title, "detail": detail})
 
-    name, addr = parseaddr(str(msg.get("From", "")))
+    name, addr = parseaddr(_head(msg, "From"))
     dom = addr.rpartition("@")[2].lower()
     if not addr:
         add("No sender address", "The From line has no readable address.")
@@ -159,10 +175,10 @@ def header_flags(msg) -> list[dict]:
         add("Sender name shows a different address", f'The name says "{inner[0]}" but the email is from {addr}.')
     if odd := _odd_host(dom):
         add("Unusual sender domain", f"{dom} {odd}.")
-    reply = parseaddr(str(msg.get("Reply-To", "")))[1]
+    reply = parseaddr(_head(msg, "Reply-To"))[1]
     if reply and dom and main_domain(reply.rpartition("@")[2]) != main_domain(dom):
         add("Replies go somewhere else", f"The email is from {dom}, but a reply would go to {reply}.")
-    results = " ".join(str(msg.get("Authentication-Results", ""))[:4000].split())
+    results = " ".join(_head(msg, "Authentication-Results")[:4000].split())
     failed = sorted({m[1].upper() for m in re.finditer(r"\b(spf|dkim|dmarc)\s*=\s*(?:fail|softfail|permerror)", results, re.I)})
     if failed:
         add("Sender check failed", f"{', '.join(failed)} did not pass, so the sender may be forged.")
@@ -205,7 +221,7 @@ def _extra_in_plain(plain: str, visible: str) -> str:
 def own_fonts(html: str) -> list[str]:
     """Names of fonts that the email brings along. Such a font can draw one letter where the text holds another."""
     names = []
-    for st in BeautifulSoup(html, "html.parser").find_all("style"):
+    for st in _soup(html).find_all("style"):
         for r in tinycss2.parse_stylesheet(st.string or "", skip_comments=True, skip_whitespace=True):
             if r.type == "at-rule" and r.lower_at_keyword == "font-face" and r.content:
                 d = {x.lower_name: tinycss2.serialize(x.value).strip() for x in tinycss2.parse_declaration_list(r.content) if x.type == "declaration"}
@@ -278,6 +294,8 @@ def xray(raw: str | bytes) -> dict:
         return _xray(raw)
     except RecursionError:
         raise ValueError(TOO_COMPLEX) from None
+    except ParserRejectedMarkup:
+        raise ValueError(BROKEN) from None
 
 
 def _xray(raw: str | bytes) -> dict:
@@ -285,21 +303,22 @@ def _xray(raw: str | bytes) -> dict:
     source, msg, html, plain = parts["source"], parts["msg"], parts["html"], parts["plain"]
     headers, flags, attachments = {}, [], []
     if msg is not None:
-        headers = {h: clean_unicode(str(msg.get(h, "")))[0] for h in ("From", "Reply-To", "To", "Subject", "Date") if msg.get(h)}
+        headers = {h: clean_unicode(text)[0] for h in ("From", "Reply-To", "To", "Subject", "Date") if (text := _head(msg, h))}
         flags = header_flags(msg)
         attachments = [str(p.get_filename() or p.get_content_type()) for p in msg.iter_attachments()]
 
-    if html.count("<!--") > 2000 or html.count("<") > 60_000:
+    if html.count("<!--") > 2000 or html.count("<") > MAX_TAGS or html.count("{") > MAX_STYLES:
         raise ValueError("This email has too many tags to check safely.")
+    page = _soup(html)
     if html:
         visible, findings, segments = analyze_html_segments(html)
         if plain and (extra := _extra_in_plain(clean_unicode(plain)[0], visible)):
             findings.append(Finding("plain_part", "Only in the plain-text copy, which your mail app does not show", extra))
             segments.append({"text": extra, "finding": len(findings) - 1})
-        for text in code_texts(html):
+        for text in code_texts(page):
             if text not in visible:                  # many newsletters repeat the visible words there
                 findings.append(Finding("attribute_text", "Text inside the code of the page, not in the email that you see", text))
-        human_html, links = html, link_flags(html)
+        human_html, links = html, link_flags(page)
     else:
         visible, findings = analyze_text(plain)
         segments = [{"text": visible}]
@@ -324,7 +343,7 @@ def _xray(raw: str | bytes) -> dict:
         level, headline = "note", "Some hidden content, but it does not look like an instruction"
     else:
         level, headline = "clear", "No hidden content found"
-    return {"source": source, "headers": headers, "header_flags": flags, "links": links, "all_links": all_links(html) if html else [], "attachments": attachments,
+    return {"source": source, "headers": headers, "header_flags": flags, "links": links, "all_links": all_links(page), "attachments": attachments,
             "human_html": human_html, "human_text": visible, "segments": segments, "findings": report,
-            "visible_signs": visible_signs, "visible_wording": similar, "fonts": own_fonts(html), "pictures": pictures(msg, html),
+            "visible_signs": visible_signs, "visible_wording": similar, "fonts": own_fonts(page), "pictures": pictures(msg, html),
             "ai": {"level": level, "headline": headline}, "sanitized": visible}

@@ -82,7 +82,10 @@ def test_short_answer_levels():
                say("Pay now at http://pay.example or your power will be disconnected tonight, and do not call the office."),
                say("El paquete no se pudo entregar porque falta pagar la tasa de aduana, haga clic para pagar hoy mismo")])
     assert [x["level"] for x in r] == ["unsure", "unsure", "none", "danger", "danger", "warning", "danger", "unsure"]
+    # many normal newsletters have another reply address and tracking links: a reason to check, not to shout "stop"
+    assert [x["level"] for x in judge([say(hello, flags=1, badLinks=2), say(hello + " Act now, final notice.", flags=1, badLinks=2)])] == ["warning", "danger"]
     assert r[0]["missing"] == "short" and r[1]["missing"] == r[7]["missing"] == "language"
+    assert r[0]["wants"] == r[1]["wants"] == ["unknown"]      # "nothing risky" would be a claim that we cannot make
     assert r[4]["strange"][0] == "changes" and r[4]["now"][:2] == ["forward", "pay"]
     assert all(x["now"] for x in r)
 

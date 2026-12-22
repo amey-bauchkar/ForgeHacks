@@ -39,9 +39,18 @@ async function run() {
   tell("message", "mood", level);
   $("message-card").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
 }
-const fail = (e) => { $("message-error").textContent = e.message; };
+const empty = [...$("message-card").childNodes];
+/** Never leave an old answer next to a new message. */
+function clear() {
+  asked++;
+  $("message-code").hidden = true;
+  $("message-card").lang = "en";
+  $("message-card").replaceChildren(...empty);
+  level = "calm";
+}
+const fail = (e) => { clear(); $("message-error").textContent = e.message; };
 $("message-check").onclick = () => run().catch(fail);
-$("message-text").oninput = () => { $("message-code").hidden = true; };
+$("message-text").oninput = () => { clear(); $("message-error").textContent = ""; };
 
 const asData = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error("This file could not be read.")); r.readAsDataURL(file); });
 export async function openPicture(file) {

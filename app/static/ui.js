@@ -7,9 +7,8 @@ export const el = (tag, props = {}, ...kids) => {
   return n;
 };
 export const getJSON = async (url, opts) => {
-  const r = await fetch(url, opts);
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.detail || "The server did not answer. Check that it is running.");
+  const r = await fetch(url, opts).catch(() => null), body = await r?.json().catch(() => null);
+  if (!r?.ok || !body) throw new Error(typeof body?.detail === "string" ? body.detail : "The server did not answer. Check that it is running.");
   return body;
 };
 export const post = (url, body, type = "text/plain") => getJSON(url, { method: "POST", headers: { "Content-Type": type }, body });

@@ -139,6 +139,18 @@ NOTES = {
 }
 
 
+def after_forward(raw: str | bytes) -> list[str]:
+    """Only the lines that appear after a forward, for the short answer. Call it after xray(), which applies the limits."""
+    html = open_email(raw)["html"]
+    if not html:
+        return []
+    try:
+        now, later = _lines(as_seen(in_mail_app(html))), _lines(as_seen(forwarded(html)))
+    except RecursionError:
+        raise ValueError(TOO_COMPLEX) from None
+    return [text for key, text in later.items() if key not in now]
+
+
 def faces(raw: str | bytes) -> dict:
     """Raises ValueError for input it refuses to check."""
     report = xray(raw)                       # also applies the size and complexity limits

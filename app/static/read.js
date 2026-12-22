@@ -114,7 +114,7 @@ export function judge({ text, scam = {}, flags = 0, badLinks = 0, ai = "clear", 
   let level = "none";
   if (ask.length || push.length > 1 || wording || clues || ai === "warning" || changes?.length) level = "warning";
   if (ask.length === 1 && !push.length && !wording && !clues && ai !== "warning" && ask[0] === "pay" && !changes?.length) level = "note";
-  if (ai === "danger" || clues === 2 || after.length || (ask.length && (push.length || clues || ask.length > 1)) || (wording && clues)) level = "danger";
+  if (ai === "danger" || (clues === 2 && push.length) || after.length || (ask.length && (push.length || clues || ask.length > 1)) || (wording && clues)) level = "danger";
   const missing = gap(text);
   if (level === "none" && missing) level = "unsure";
 
@@ -122,6 +122,7 @@ export function judge({ text, scam = {}, flags = 0, badLinks = 0, ai = "clear", 
   if (OPEN.test(text) && (found.length || badLinks)) wants.push("open");
   if (has("reward") && !wants.length) wants.push("reply");
   if (ai === "danger" || ai === "warning") wants.push("ai");
+  if (level === "unsure" && !wants.length) wants.push("unknown");
   const strange = [];
   if (changes?.length) strange.push("changes");
   if (ai === "danger") strange.push("hidden");

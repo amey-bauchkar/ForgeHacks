@@ -9,15 +9,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from parser import drill
-from parser.faces import faces
-from parser.xray import MAX_BYTES, xray
+from parser.faces import after_forward, faces
+from parser.xray import BROKEN, MAX_BYTES, xray
 from phish import predict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,25 +76,32 @@ async def _run(fn, *args):
         return await asyncio.to_thread(fn, *args)
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+    except Exception as e:           # a bug, or an email that breaks Python's own email reader. Never log the email itself.
+        logging.getLogger("uvicorn.error").error("%s failed: %s", fn.__name__, type(e).__name__)
+        raise HTTPException(422, BROKEN) from None
+
+
+def _answer(report: dict) -> Response:
+    """Broken emails can hold half letters (lone surrogates) that cannot be sent. They become a question mark."""
+    return Response(json.dumps(report, ensure_ascii=False).encode("utf-8", "replace"), media_type="application/json")
 
 
 @app.post("/api/xray")
-async def check(request: Request) -> dict:
+async def check(request: Request) -> Response:
     """Body: the raw email (.eml, HTML or plain text)."""
     raw = await _body(request)
     report = await _run(xray, raw)
     # New lines that show up only after a forward. The short answer uses them.
-    forward = next(v for v in (await _run(faces, raw))["views"] if v["id"] == "forward")
-    report["after_forward"] = forward["appears"]
+    report["after_forward"] = await _run(after_forward, raw)
     # The scam model reads only what a person sees, so hidden text cannot push the score down.
     report["scam"] = predict.predict(f"{report['headers'].get('Subject', '')}\n{report['human_text']}")
-    return report
+    return _answer(report)
 
 
 @app.post("/api/faces")
-async def many_faces(request: Request) -> dict:
+async def many_faces(request: Request) -> Response:
     """The same email as seen now, forwarded (simulated), in dark mode, on a phone, and as an AI reads it."""
-    return await _run(faces, await _body(request))
+    return _answer(await _run(faces, await _body(request)))
 
 
 @app.get("/api/wording")
@@ -121,7 +129,7 @@ async def drill_report(request: Request) -> dict:
         d = json.loads(await _body(request))
         codes, texts = dict(d["codes"]), [str(d.get(k) or "") for k in ("answer", "normal_answer", "received")]
         texts.append(list(d.get("order") or []))
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise HTTPException(400, "This request could not be read. Make a new drill email.") from None
     return await _run(drill.report, codes, *texts)
 
