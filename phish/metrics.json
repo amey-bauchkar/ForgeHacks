@@ -1,0 +1,211 @@
+{
+ "trained_on": [
+  "Enron",
+  "Ling",
+  "SpamAssasin"
+ ],
+ "tested_on": [
+  "Nazario",
+  "CEAS_08"
+ ],
+ "date": "2026-12-22",
+ "emails_used": {
+  "Enron": {
+   "normal": 14269,
+   "scam_or_spam": 13537,
+   "before_cleaning": 29767
+  },
+  "Ling": {
+   "normal": 2390,
+   "scam_or_spam": 449,
+   "before_cleaning": 2859
+  },
+  "SpamAssasin": {
+   "normal": 4056,
+   "scam_or_spam": 1420,
+   "before_cleaning": 5809
+  },
+  "Nazario": {
+   "normal": 0,
+   "scam_or_spam": 1505,
+   "before_cleaning": 1565
+  },
+  "CEAS_08": {
+   "normal": 16448,
+   "scam_or_spam": 15577,
+   "before_cleaning": 39154
+  }
+ },
+ "settings": {
+  "bigrams": true,
+  "balance_by_source": true,
+  "C": 10.0,
+  "words": 20000,
+  "threshold_high": 0.839,
+  "threshold_low": 0.572
+ },
+ "left_out_collection_auc": {
+  "Enron": 0.8953,
+  "Ling": 0.9897,
+  "SpamAssasin": 0.978
+ },
+ "unseen": {
+  "Nazario": {
+   "emails": 1505,
+   "scam_caught": {
+    "k": 581,
+    "n": 1505,
+    "rate": 0.386,
+    "low": 0.3618,
+    "high": 0.4109
+   },
+   "scam_at_least_unsure": {
+    "k": 951,
+    "n": 1505,
+    "rate": 0.6319,
+    "low": 0.6072,
+    "high": 0.6559
+   }
+  },
+  "CEAS_08": {
+   "emails": 32025,
+   "scam_caught": {
+    "k": 12740,
+    "n": 15577,
+    "rate": 0.8179,
+    "low": 0.8117,
+    "high": 0.8239
+   },
+   "normal_wrongly_flagged": {
+    "k": 409,
+    "n": 16448,
+    "rate": 0.0249,
+    "low": 0.0226,
+    "high": 0.0274
+   },
+   "precision": 0.9689,
+   "f1": 0.887,
+   "auc": 0.9826,
+   "accuracy": 0.8986,
+   "always_guess_majority": 0.5136,
+   "scam_at_least_unsure": {
+    "k": 14250,
+    "n": 15577,
+    "rate": 0.9148,
+    "low": 0.9103,
+    "high": 0.9191
+   },
+   "normal_at_least_unsure": {
+    "k": 837,
+    "n": 16448,
+    "rate": 0.0509,
+    "low": 0.0476,
+    "high": 0.0544
+   },
+   "calibration": [
+    {
+     "score_from": 0.0,
+     "emails": 14984,
+     "really_scam": 0.012
+    },
+    {
+     "score_from": 0.2,
+     "emails": 1271,
+     "really_scam": 0.59
+    },
+    {
+     "score_from": 0.4,
+     "emails": 812,
+     "really_scam": 0.591
+    },
+    {
+     "score_from": 0.6,
+     "emails": 1344,
+     "really_scam": 0.757
+    },
+    {
+     "score_from": 0.8,
+     "emails": 13614,
+     "really_scam": 0.966
+    }
+   ]
+  }
+ },
+ "random_split_same_collections": {
+  "emails": 7225,
+  "scam_caught": {
+   "k": 2704,
+   "n": 3082,
+   "rate": 0.8774,
+   "low": 0.8653,
+   "high": 0.8885
+  },
+  "normal_wrongly_flagged": {
+   "k": 11,
+   "n": 4143,
+   "rate": 0.0027,
+   "low": 0.0015,
+   "high": 0.0047
+  },
+  "precision": 0.9959,
+  "f1": 0.9329,
+  "auc": 0.9987,
+  "accuracy": 0.9462,
+  "always_guess_majority": 0.5734
+ },
+ "top_scam_words": [
+  "our",
+  "your",
+  "money",
+  "no",
+  "exclamation marks",
+  "remove",
+  "com",
+  "mobile",
+  "here",
+  "life",
+  "be removed",
+  "free",
+  "click here",
+  "site",
+  "quality",
+  "click",
+  "viagra",
+  "software",
+  "info",
+  "her",
+  "hello",
+  "investment",
+  "email",
+  "sightings mailing",
+  "spamassassin sightings"
+ ],
+ "top_normal_words": [
+  "enron",
+  "url a web link",
+  "thanks",
+  "url",
+  "wrote",
+  "on",
+  "date",
+  "vince",
+  "language",
+  "attached",
+  "university",
+  "louise",
+  "that",
+  "im",
+  "congratulations",
+  "houston",
+  "cnet",
+  "pm",
+  "university of",
+  "for the",
+  "doc",
+  "dont",
+  "questions",
+  "rpm",
+  "august"
+ ],
+ "note": "Labels mark spam as well as phishing. Nazario holds only phishing, so it can show misses but not false alarms."
+}

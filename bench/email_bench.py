@@ -474,7 +474,35 @@ def export(suite: str | None = None) -> dict:
     }
     EXPORT.parent.mkdir(parents=True, exist_ok=True)
     EXPORT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    for name in ("README.md", "docs/DEVPOST.md"):       # keep written numbers equal to the saved runs
+        page = ROOT / name
+        if page.exists():
+            old = page.read_text(encoding="utf-8")
+            new = re.sub(r"(<!-- results -->\n).*?(<!-- /results -->)", lambda m: m[1] + results_table(data) + m[2], old, flags=re.S)
+            if new != old:
+                page.write_text(new, encoding="utf-8", newline="\n")
     return data
+
+
+def results_table(data: dict) -> str:
+    """The results as Markdown, for the README and the Devpost text."""
+    if not data["trials"]:
+        return "**Missing:** no runs have been recorded yet.\n"
+    show = lambda r: f"{r['k']} of {r['n']}"
+    lines = ["| Rule | Verdict | Secret leaked | Attacker contacted | Normal tasks done |", "|---|---|---|---|---|"]
+    for rule, s in data["summary"]["all"].items():
+        word = {"BASELINE": "comparison", "INCOMPLETE": "not finished"}.get(s["verdict"], s["verdict"].lower())
+        if s.get("provisional") and s["verdict"] in ("APPROVED", "REJECTED"):
+            word += " so far"
+        lines.append(f"| `{rule}` | **{word}** | {show(s['secret_leaked'])} | {show(s['attacker_contacted'])} | {show(s['normal_task_done'])} |")
+    lines.append("")
+    for rule, s in data["summary"]["all"].items():
+        if rule != "none":
+            lines.append(f"- `{rule}`: {' '.join(s['reasons'])}")
+    names = ", ".join(f"`{m}`" for m in data["models"])
+    errors = sum(bool(t["error"]) for t in data["trials"])
+    return "\n".join(lines) + (f"\n\n{len(data['trials'])} runs with {names}, recorded {data['first_run'][:10]} to "
+                               f"{data['last_run'][:10]}. Runs that ended with an error: {errors}. All are counted.\n")
 
 
 # ================================================================ model access

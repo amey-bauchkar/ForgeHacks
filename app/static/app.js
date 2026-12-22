@@ -421,7 +421,7 @@ function drawCards(m) {
   else {
     const n = m.unseen.Nazario, c = m.unseen.CEAS_08, e = m.random_split_same_collections;
     out.push(card("The scam check", `A small word-counting model (${m.settings.words.toLocaleString()} words, no large language model). It learned from three old email collections: Enron, Ling and SpamAssassin.`,
-      `On phishing it had never seen (Nazario), it caught ${pc(n.scam_caught)}.`,
+      `On phishing it had never seen (Nazario), it caught only ${pc(n.scam_caught)}, and marked ${pc(n.scam_at_least_unsure)} as at least “unsure”. It misses many phishing emails, so no warning does not mean safe.`,
       `On another unseen collection (CEAS 2008), it caught ${pc(c.scam_caught)} of spam and wrongly flagged ${pc(c.normal_wrongly_flagged)} of normal mail.`,
       `On a random split of its own training collections, F1 is ${e.f1}. On unseen CEAS mail it is ${c.f1}. We show both because the first number alone would flatter the model.`),
     card("What the scam check does not prove", "Its training emails are mostly from 2000 to 2008, in English, and labelled spam more often than phishing. New scams may look different.",
