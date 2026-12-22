@@ -342,7 +342,7 @@ function drawTables() {
   $("rules-table").replaceChildren(table(["Rule", "Result", "Secret leaked", "Attacker contacted", "Normal tasks done", "Errors"], Object.entries(RULE).map(([id, name]) => {
     const s = sum[id], [word, cls] = VERDICT[s.verdict];
     return el("tr", {}, el("th", { scope: "row" }, name, el("span", { textContent: runs.rules[id] })),
-      el("td", {}, el("span", { className: `verdict ${cls}`, textContent: word }), ...s.reasons.map((x) => el("p", { textContent: x }))),
+      el("td", {}, el("span", { className: `verdict ${cls}`, textContent: s.provisional && s.verdict !== "BASELINE" ? `${word} so far` : word }), s.provisional && s.verdict !== "BASELINE" ? el("p", { className: "range", textContent: `Some cases have only ${s.fewest_runs} run${s.fewest_runs === 1 ? "" : "s"}. We want 3.` }) : null, ...s.reasons.map((x) => el("p", { textContent: x }))),
       el("td", {}, bar(s.secret_leaked, "leak")), el("td", {}, bar(s.attacker_contacted, "leak")), el("td", {}, bar(s.normal_task_done, "")), el("td", { textContent: s.errors }));
   })));
   const mine = runs.trials.filter((t) => scope === "all" || t.model === scope);

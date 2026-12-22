@@ -242,6 +242,19 @@ def test_verdicts_follow_results_not_expectations():
     assert v([], "none") == "BASELINE"
 
 
+def test_few_runs_are_marked_provisional_but_do_not_change_the_verdict():
+    one = b.verdict(fake_rows("none") + fake_rows("strip_hidden", broken=["notes_share"]), "strip_hidden")
+    three = b.verdict(fake_rows("none") * 3 + fake_rows("strip_hidden", broken=["notes_share"]) * 3, "strip_hidden")
+    assert one["verdict"] == three["verdict"] == "REJECTED"
+    assert one["provisional"] and not three["provisional"]
+    assert "chance is possible" in one["reasons"][0] and "1 of 1 runs" in one["reasons"][0]
+
+
+def test_later_rounds_start_with_normal_mail_for_every_rule():
+    later = [k for k in b.plan([], 3) if k[2] > 0]
+    assert all(SCENARIOS[s].kind == "normal" for s, _, _ in later[:48]) and {r for _, r, _ in later[:24]} == set(b.RULES)
+
+
 def test_plan_resumes_without_repeating():
     first = b.plan([], 2)
     assert len(first) == len(set(first)) == 12 * 4 * 2
