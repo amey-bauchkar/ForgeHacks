@@ -29,11 +29,97 @@
 <section id="home" tabindex="-1">
   <div class="hero">
     <h1>Your AI reads words that you cannot see</h1>
-    <p>Emails can hide orders for your AI assistant. This canary brings them to light.</p>
-    <a class="button strong big" href="#/xray">Check an email</a>
-    <p class="hero-more"><a class="pill" href="#/faces">See one email change</a><a class="pill" href="#/drill">Test your own AI</a><a class="pill" href="#/lab">Watch real attacks</a></p>
+    <p>Some emails show you one thing, and your boss or your AI something else. We show you every version before you trust it.</p>
+    <p class="hero-main"><a class="button strong big" href="#/spot">Can you spot it?</a><a class="button big" href="#/xray">Check an email</a></p>
+    <p class="hero-more"><a class="pill" href="#/message">Check a message or QR code</a><a class="pill" href="#/drill">Test your own AI</a><a class="pill" href="#/lab">Watch real attacks</a></p>
     <button id="replay" class="link" hidden>Play the story</button>
   </div>
+</section>
+
+<section id="spot" tabindex="-1" hidden>
+  <div class="intro">
+    <h1>Can you spot it?</h1>
+    <p>One email, one question, ten seconds.</p>
+  </div>
+  <div class="panel spot">
+    <h2 id="spot-title" tabindex="-1">Would you trust this email?</h2>
+    <div class="spot-views" id="spot-views">
+      <figure class="letter"><figcaption>What you see</figcaption>
+        <dl class="headers"><dt>From</dt><dd id="spot-from"></dd><dt>Subject</dt><dd id="spot-subject"></dd></dl>
+        <iframe id="spot-now" sandbox="" title="The email" referrerpolicy="no-referrer"></iframe></figure>
+      <figure class="letter after" id="spot-after" hidden><figcaption>What the treasurer sees after you forward it</figcaption>
+        <iframe id="spot-other" sandbox="" title="The same email after forwarding" referrerpolicy="no-referrer"></iframe></figure>
+    </div>
+    <div id="spot-ask" class="row"><button class="button strong" value="yes">I trust it</button><button class="button strong" value="no">I do not trust it</button><button class="button" value="unsure">Not sure</button></div>
+    <div id="spot-send" hidden><p id="spot-said"></p><p>The email asks you to forward it to the treasurer. That is one normal click.</p><button id="spot-forward" class="button strong">Forward it</button></div>
+    <div id="spot-end" hidden>
+      <p class="answer danger">New words: “<span id="spot-line"></span>”</p>
+      <p>These words were inside the email all the time, but hidden from you. Now they arrive from your name. You could not have seen this, so do not feel bad.</p>
+      <p class="row"><a class="button strong" href="#/xray">Check an email</a><a class="button" href="#/faces">See all its faces</a><button id="spot-again" class="button">Start again</button></p>
+      <p class="small">We made this email. The forward is simulated, and your mail app may show it in another way. This trick is known from <a href="https://lutrasecurity.com/en/articles/kobold-letters/" rel="noreferrer">public security research</a>.</p>
+    </div>
+  </div>
+  <p class="after-panel"><a class="pill" href="#/people">Help us: take a 5-minute test with 8 emails</a></p>
+</section>
+
+<section id="message" tabindex="-1" hidden>
+  <div class="intro">
+    <h1>Check a message or a QR code</h1>
+    <p>For chat messages, SMS, social media and pictures of codes. The message stays in your browser and is not sent to us.</p>
+  </div>
+  <div class="two-panels">
+    <section class="panel">
+      <label>Message<textarea id="message-text" rows="8" maxlength="120000"></textarea></label>
+      <p class="row"><button id="message-check" class="button strong">Check this message</button><button id="message-example" class="button">Try an example</button></p>
+      <label>Or choose a picture with a QR code<input id="message-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"></label>
+      <p class="small">You can also copy a picture and paste it here. We read the code and show the address. We never open it.</p>
+      <p id="message-code" class="notice" hidden></p>
+      <p id="message-error" class="error" role="alert"></p>
+    </section>
+    <section class="panel short" id="message-card" aria-live="polite"><p>The short answer appears here. This page has only the words, so it cannot check who really sent the message.</p></section>
+  </div>
+</section>
+
+<section id="people" tabindex="-1" hidden>
+  <div class="intro">
+    <h1>Does our short answer help people?</h1>
+    <p>We want to find out, not guess. Eight emails, about five minutes.</p>
+  </div>
+  <div class="panel" id="people-start">
+    <h2>Before you start</h2>
+    <ul>
+      <li>You see 8 invented emails. For each one, you say if you would trust it. Then you see our short answer and say it again.</li>
+      <li>Our short answer can be wrong. Think for yourself.</li>
+      <li>We do not ask for your name, age, email address or any other personal detail.</li>
+      <li>Your answers stay in this browser. They go to the team only if you save the file and give it to them.</li>
+      <li>You can stop at any time and delete your answers. Nobody will ask why.</li>
+      <li>This tests our app, not you.</li>
+    </ul>
+    <label class="tick"><input type="checkbox" id="people-agree"> I am 18 or older, I read this, and I want to take part.</label>
+    <p class="row"><button id="people-go" class="button strong" disabled>Start the test</button></p>
+  </div>
+  <div class="panel spot" id="people-email" hidden>
+    <p id="people-count" class="small" role="status"></p>
+    <figure class="letter"><dl class="headers"><dt>From</dt><dd id="people-from"></dd><dt>Subject</dt><dd id="people-subject"></dd></dl>
+      <iframe id="people-view" sandbox="" title="The email" referrerpolicy="no-referrer"></iframe></figure>
+    <div id="people-card" class="short" hidden></div>
+    <h2 id="people-question" tabindex="-1"></h2>
+    <div id="people-buttons" class="row"></div>
+    <p><button id="people-stop" class="link-dark">Stop and delete my answers</button></p>
+  </div>
+  <div class="panel" id="people-done" hidden>
+    <h2>Thank you</h2>
+    <p id="people-score" class="answer none"></p>
+    <ul id="people-list" class="plain"></ul>
+    <p class="row"><button id="people-save" class="button strong">Save my answers as a file</button><button id="people-delete" class="button">Delete my answers</button></p>
+    <p class="small">The file holds only your 16 choices, the order of the emails and today's date.</p>
+  </div>
+  <details class="panel team"><summary>For the team: add up the files</summary>
+    <p>Choose all files that people gave you. They are counted here in your browser and not sent anywhere.</p>
+    <label>Answer files<input id="people-files" type="file" accept=".json,application/json" multiple></label>
+    <div id="people-table" aria-live="polite"><p><b>Not run yet.</b> No results are shown until you add real answer files.</p></div>
+    <p class="small">We wrote these 8 emails ourselves and chose one trick that our card misses. The results say something about these emails only.</p>
+  </details>
 </section>
 
 <section id="xray" tabindex="-1" hidden>
@@ -47,30 +133,33 @@
       <h2>Sample inbox</h2>
       <ul id="samples"></ul>
       <button id="own" class="button">Check your own email</button>
+      <p class="small"><a href="#/message">Not an email? Check a message or QR code</a></p>
     </nav>
 
     <div class="work" aria-live="polite" aria-busy="false" id="work">
+      <section class="panel short" id="short" aria-label="Short answer" hidden></section>
       <dl class="headers" id="headers"></dl>
       <div class="views">
         <figure class="paper">
-          <figcaption>What you see</figcaption>
+          <figcaption>What you see <button id="reveal" class="mini" aria-pressed="false">Reveal hidden text</button></figcaption>
           <!-- sandbox="" switches off scripts, forms, pop-ups and same-origin access -->
           <iframe id="human" sandbox="" title="The email as a person sees it" referrerpolicy="no-referrer"></iframe>
         </figure>
         <figure class="film" id="film">
-          <figcaption>What your AI reads</figcaption>
+          <figcaption><span id="film-title">What your AI reads</span> <button id="source" class="mini" aria-pressed="false">Show the raw source</button></figcaption>
           <div id="ai" class="film-text" tabindex="0"></div>
+          <pre id="raw-view" class="film-text raw" tabindex="0" hidden></pre>
           <div class="scan" aria-hidden="true"></div>
         </figure>
       </div>
 
-      <div class="results">
+      <p class="row clean-row"><button id="copy" class="button strong">Copy the clean version for your AI</button><span class="small">Cleaning removes hidden text only. Instructions written in plain sight stay in.</span></p>
+
+      <div class="results" id="details" hidden>
         <section class="result panel" aria-labelledby="r-ai">
           <h2 id="r-ai">Is it targeting your AI?</h2>
           <p class="answer" id="ai-answer"></p>
           <ul id="findings" class="plain"></ul>
-          <button id="copy" class="button strong">Copy the clean version for your AI</button>
-          <p class="small">Cleaning removes hidden text only. Instructions written in plain sight stay in.</p>
         </section>
         <section class="result panel" aria-labelledby="r-you">
           <h2 id="r-you">Is it targeting you?</h2>
@@ -129,6 +218,7 @@
   <div class="steps">
     <section class="panel"><h2>1. Make the test email</h2>
       <p>It holds eight hidden code words and one visible one. It gives no orders and has no links.</p>
+      <label class="tick"><input type="checkbox" id="drill-order"> Also hide one harmless order (join two words), to see if my AI obeys it</label>
       <button id="drill-make" class="button strong">Make my drill email</button>
       <div id="drill-files" hidden>
         <p class="row"><a id="drill-eml" class="button" download="fire-drill.eml">Save the drill email</a><a id="drill-normal" class="button" download="normal-email.eml">Save a normal email</a></p>
@@ -153,6 +243,7 @@
     <p id="card-made-up" class="notice" hidden>This card uses an answer that we made up to show how it works. It is not a result of a real assistant.</p>
     <p id="card-answer" class="answer"></p>
     <ul id="card-rows" class="lamps"></ul>
+    <p id="card-order"></p>
     <p id="card-normal"></p>
     <h3>How to read this</h3>
     <ul>

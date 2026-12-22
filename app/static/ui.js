@@ -32,7 +32,7 @@ export const KIND = {
   html_comment: "HTML comment", non_visible_tag: "Part of the code, never shown", long_alt_text: "Long picture description",
   unicode_tags: "Invisible letters", variation_selectors: "Data hidden in invisible characters",
   zero_width: "Zero-width characters", bidi_control: "Text direction trick", base64_text: "Encoded text",
-  plain_part: "Only in the plain-text copy", too_deep: "Buried under too many tags",
+  plain_part: "Only in the plain-text copy", too_deep: "Buried under too many tags", attribute_text: "Inside the code of the page",
 };
 /** What the AI reads: normal text, with the hidden parts marked. */
 export function film(segments, findings) {
@@ -49,7 +49,9 @@ export const quietLinks = "<style>a,area,button,input,select,summary{pointer-eve
 export const withPictures = (html, pictures = []) => pictures.reduce((h, p) => (p.cid && /^[\w.@+-]+$/.test(p.cid) ? h.replaceAll(`cid:${p.cid}`, p.data) : h), html);
 
 /* ------------------------------------------------------------------ places */
-const PLACES = ["home", "xray", "faces", "drill", "lab"];
+const PLACES = ["home", "spot", "xray", "message", "faces", "drill", "lab", "people"];
+// Places without an own corner in the valley visit another one. They have no tab either.
+const VISIT = { spot: "faces", message: "xray", people: "drill" };
 let now = "home";
 const enter = {};
 export const active = () => now;
@@ -59,11 +61,11 @@ function show(first) {
   now = PLACES.includes(want) ? want : "home";
   for (const p of PLACES) {
     $(p).hidden = p !== now;
-    if (p !== "home") now === p ? $(`tab-${p}`).setAttribute("aria-current", "page") : $(`tab-${p}`).removeAttribute("aria-current");
+    if ($(`tab-${p}`)) now === p ? $(`tab-${p}`).setAttribute("aria-current", "page") : $(`tab-${p}`).removeAttribute("aria-current");
   }
   document.body.dataset.place = now;
   endStory();
-  valley?.place(now);
+  valley?.place(VISIT[now] || now);
   if (!first) { scrollTo(0, 0); $(now).focus({ preventScroll: true }); }
   enter[now]?.();
 }
@@ -108,7 +110,7 @@ async function openValley() {
     valley = start($("valley"), { calm, onShot: caption, onIntroEnd: endStory });
     $("valley").classList.add("ready");
     if (!calm) $("replay").hidden = false;
-    if (now !== "home") valley.place(now);
+    if (now !== "home") valley.place(VISIT[now] || now);
     else if (!calm && !seen()) playStory();
     enter[now]?.();
   } catch (e) { console.warn("The 3D valley did not start:", e.message); flat(); }   // the page works the same on a painted sky

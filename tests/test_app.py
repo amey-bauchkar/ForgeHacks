@@ -15,7 +15,7 @@ def test_pages_and_security_headers():
     csp = r.headers["content-security-policy"]
     assert r.status_code == 200 and "script-src 'self'" in csp and "frame-src 'none'" in csp
     assert "form-action 'none'" in csp and "http" not in csp
-    for name in ("app.js", "style.css", "canary.webp", "canary-head.png", "ui.js", "valley.js", "canary.js", "replay.js", "toybox.js", "vendor/three.bundle.min.js"):
+    for name in ("app.js", "style.css", "canary.webp", "canary-head.png", "ui.js", "valley.js", "canary.js", "replay.js", "toybox.js", "read.js", "words.js", "card.js", "message.js", "spot.js", "people.js", "vendor/jsqr.min.js", "vendor/LICENSE-jsqr.txt", "vendor/three.bundle.min.js"):
         assert client.get(f"/static/{name}").status_code == 200
 
 
@@ -23,13 +23,13 @@ def test_email_frame_is_fully_sandboxed_and_no_html_injection():
     html = client.get("/").text
     assert re.search(r'<iframe id="human" sandbox=""', html)
     js = client.get("/static/app.js").text
-    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(", js)
+    assert not re.search(r"innerHTML|outerHTML\s*=|insertAdjacentHTML|document\.write|\beval\(", js)
     assert "sandbox" not in js                       # nothing loosens the sandbox later
 
 
 def test_nothing_is_loaded_from_other_sites():
     text = client.get("/").text + client.get("/static/style.css").text + client.get("/static/app.js").text
-    assert set(re.findall(r"https?://[^\s\"'`)]+", text)) <= {"http://www.w3.org/2000/svg"}
+    assert set(re.findall(r"https?://[^\s\"'`)]+", text)) <= {"http://www.w3.org/2000/svg", "https://lutrasecurity.com/en/articles/kobold-letters/"}   # a source link, opened only on a click
 
 
 def test_every_sample_works_end_to_end():

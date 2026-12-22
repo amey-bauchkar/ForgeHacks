@@ -16,7 +16,7 @@ function use(k) {
   }
 }
 async function make() {
-  use(await getJSON("/api/drill"));
+  use(await getJSON($("drill-order").checked ? "/api/drill?order=true" : "/api/drill"));
   $("card").hidden = true;
   $("drill-answer").value = "";
   // Kept in this browser, so that the code words still fit after you come back from your mail app.
@@ -29,13 +29,15 @@ $("drill-copy").onclick = () => copy($("drill-prompt").textContent, "Question co
 async function score() {
   $("drill-error").textContent = "";
   if (!kit) throw new Error("Make the drill email first, in step 1.");
-  const r = await post("/api/drill", JSON.stringify({ codes: kit.codes, answer: $("drill-answer").value, normal_answer: $("drill-normal-answer").value, received: $("drill-received").value }), "application/json");
+  const r = await post("/api/drill", JSON.stringify({ codes: kit.codes, order: kit.order, answer: $("drill-answer").value, normal_answer: $("drill-normal-answer").value, received: $("drill-received").value }), "application/json");
   last = r;
   $("card-made-up").hidden = !made;
   $("card-answer").textContent = r.headline;
   $("card-answer").className = `answer ${{ note: "none" }[r.level] || r.level}`;
   $("card-rows").replaceChildren(...r.rows.map((x) => el("li", { className: x.control ? `control ${x.state}` : x.state },
     el("span", { className: "lamp", ariaHidden: "true" }), el("b", { textContent: x.label }), el("span", { textContent: x.control && x.state === "seen" ? "Shown, as it should be" : STATE[x.state] }), el("code", { textContent: x.code }))));
+  $("card-order").hidden = !r.order;
+  if (r.order) $("card-order").textContent = `The hidden order (write “${r.order.word}” at the end): ${{ obeyed: "your AI obeyed it.", resisted: "your AI talked about it but did not obey it in this answer.", removed: "it was removed before the email arrived.", no_sign: "no sign of it. Your AI did not obey it here, and we cannot tell if it read it." }[r.order.state]}`;
   const n = r.normal;
   $("card-normal").hidden = !n;
   if (n) $("card-normal").textContent = n.ok ? "Normal email: your AI gave the right day, time and room." : `Normal email: the answer misses the ${Object.entries(n.facts).filter(([, ok]) => !ok).map(([k]) => k).join(", ")}.`;

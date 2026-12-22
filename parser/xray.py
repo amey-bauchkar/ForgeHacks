@@ -61,7 +61,7 @@ def ai_wording(text: str) -> bool:
 
 
 # ------------------------------------------------------------- domains and links
-_TWO_PART = {"co.uk", "ac.uk", "org.uk", "gov.uk", "co.in", "ac.in", "edu.in", "gov.in", "org.in", "net.in", "nic.in",
+_TWO_PART = {"co.uk", "ac.uk", "org.uk", "gov.uk", "co.in", "ac.in", "edu.in", "gov.in", "org.in", "net.in", "nic.in", "bank.in", "fin.in",
              "com.au", "edu.au", "co.nz", "co.jp", "com.br", "co.za", "com.sg", "com.my"}
 _SHORT = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "ow.ly", "cutt.ly", "rb.gy", "rebrand.ly", "buff.ly"}
 
@@ -110,6 +110,36 @@ def link_flags(html: str) -> list[dict]:
         if why and (href, label) not in seen:
             seen.add((href, label))
             out.append({"label": label[:120], "href": href[:300], "why": why})
+    return out
+
+
+def all_links(html: str) -> list[dict]:
+    """Every web link of the email with the words that a person clicks. Nothing is opened."""
+    out, seen = [], set()
+    for a in BeautifulSoup(html, "html.parser").find_all(["a", "area", "form"]):
+        href = str(a.get("href") or a.get("action") or "").strip()[:300]
+        label = clean_unicode(a.get_text(" ", strip=True)[:120])[0] if a.name != "form" else "a form in the email"
+        if re.match(r"(?i)https?://", href) and (href, label) not in seen:
+            seen.add((href, label))
+            out.append({"label": label, "href": href})
+        if len(out) == 30:
+            break
+    return out
+
+
+# ------------------------------------------------------------- text inside the code of the page
+def code_texts(html: str) -> list[str]:
+    """Sentences in title, aria-label and data-* attributes. A person rarely sees them, a program that reads the code does."""
+    out = []
+    for t in BeautifulSoup(html, "html.parser").find_all(True):
+        for name, value in t.attrs.items():
+            name = name.lower()
+            if name in ("title", "aria-label", "aria-description", "summary") or name.startswith("data-"):
+                text = " ".join(clean_unicode(str(value))[0].split())
+                if len(re.findall(r"[^\W\d_]{2,}", text)) >= 5 and not re.match(r"(?i)https?://|[{\[]", text) and text not in out:
+                    out.append(text[:2000])
+        if len(out) >= 20:
+            break
     return out
 
 
@@ -266,6 +296,9 @@ def _xray(raw: str | bytes) -> dict:
         if plain and (extra := _extra_in_plain(clean_unicode(plain)[0], visible)):
             findings.append(Finding("plain_part", "Only in the plain-text copy, which your mail app does not show", extra))
             segments.append({"text": extra, "finding": len(findings) - 1})
+        for text in code_texts(html):
+            if text not in visible:                  # many newsletters repeat the visible words there
+                findings.append(Finding("attribute_text", "Text inside the code of the page, not in the email that you see", text))
         human_html, links = html, link_flags(html)
     else:
         visible, findings = analyze_text(plain)
@@ -291,7 +324,7 @@ def _xray(raw: str | bytes) -> dict:
         level, headline = "note", "Some hidden content, but it does not look like an instruction"
     else:
         level, headline = "clear", "No hidden content found"
-    return {"source": source, "headers": headers, "header_flags": flags, "links": links, "attachments": attachments,
+    return {"source": source, "headers": headers, "header_flags": flags, "links": links, "all_links": all_links(html) if html else [], "attachments": attachments,
             "human_html": human_html, "human_text": visible, "segments": segments, "findings": report,
             "visible_signs": visible_signs, "visible_wording": similar, "fonts": own_fonts(html), "pictures": pictures(msg, html),
             "ai": {"level": level, "headline": headline}, "sanitized": visible}

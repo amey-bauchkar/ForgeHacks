@@ -80,7 +80,11 @@ async def _run(fn, *args):
 @app.post("/api/xray")
 async def check(request: Request) -> dict:
     """Body: the raw email (.eml, HTML or plain text)."""
-    report = await _run(xray, await _body(request))
+    raw = await _body(request)
+    report = await _run(xray, raw)
+    # New lines that show up only after a forward. The short answer uses them.
+    forward = next(v for v in (await _run(faces, raw))["views"] if v["id"] == "forward")
+    report["after_forward"] = forward["appears"]
     # The scam model reads only what a person sees, so hidden text cannot push the score down.
     report["scam"] = predict.predict(f"{report['headers'].get('Subject', '')}\n{report['human_text']}")
     return report
@@ -92,9 +96,23 @@ async def many_faces(request: Request) -> dict:
     return await _run(faces, await _body(request))
 
 
+@app.get("/api/wording")
+def wording_model() -> FileResponse:
+    """The word list of the scam check, so that a private message can be scored in the browser."""
+    if not predict.MODEL.exists():
+        raise HTTPException(404, "The word list was not found.")
+    return FileResponse(predict.MODEL, media_type="application/json")
+
+
+@app.get("/api/people")
+def people_test() -> list[dict]:
+    """Eight invented emails for the small test with people. No answers are ever sent here."""
+    return _json(SAMPLES / "people.json") or []
+
+
 @app.get("/api/drill")
-def new_drill() -> dict:
-    return drill.kit()
+def new_drill(order: bool = False) -> dict:
+    return drill.kit(order)
 
 
 @app.post("/api/drill")
@@ -102,6 +120,7 @@ async def drill_report(request: Request) -> dict:
     try:
         d = json.loads(await _body(request))
         codes, texts = dict(d["codes"]), [str(d.get(k) or "") for k in ("answer", "normal_answer", "received")]
+        texts.append(list(d.get("order") or []))
     except (ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(400, "This request could not be read. Make a new drill email.") from None
     return await _run(drill.report, codes, *texts)

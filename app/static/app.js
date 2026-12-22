@@ -3,6 +3,11 @@ import { $, KIND, active, calm, copy, el, film, getJSON, onEnter, open, post, qu
 import { setOwn, setSamples } from "/static/faces.js";
 import { startDrill } from "/static/drill.js";
 import { showPictures } from "/static/pictures.js";
+import { judge } from "/static/read.js";
+import { showCard } from "/static/card.js";
+import { forJudge } from "/static/people.js";
+import "/static/message.js";
+import "/static/spot.js";
 
 /* ------------------------------------------------------------------ Inbox X-Ray */
 let cleanText = "";
@@ -12,14 +17,46 @@ async function check(raw) {
   const mine = ++request;
   $("work").setAttribute("aria-busy", "true");
   const report = await post("/api/xray", raw);
-  if (mine === request) render(report);
+  if (mine === request) render(report, typeof raw === "string" ? raw : new TextDecoder().decode(raw));
 }
 
-function render(r) {
+/** The same email with its styling tricks switched off, and comments and invisible letters written below. */
+function revealed(r) {
+  const page = new DOMParser().parseFromString(r.human_html, "text/html");
+  page.querySelectorAll("script,noscript").forEach((n) => n.remove());
+  const css = "body *:not(style,script,title,br,img,hr,table,thead,tbody,tr,td,th,ul,ol,li,span,a,b,i,strong,em,font,small,u,sup,sub,code){display:block!important}span,a,b,i,strong,em,font,small,u,code{display:inline!important}body *{visibility:visible!important;opacity:1!important;position:static!important;max-height:none!important;height:auto!important;width:auto!important;overflow:visible!important;clip:auto!important;clip-path:none!important;transform:none!important;text-indent:0!important;letter-spacing:normal!important;font-size:15px!important;line-height:1.45!important;color:#1b1440!important;-webkit-text-fill-color:currentcolor!important;background:#fff!important;filter:none!important}img{display:inline!important;width:auto!important;height:auto!important}.xray-found *{background:transparent!important}.xray-found{border:2px dashed #b07a00;background:#ffcf1f!important;padding:8px 12px;margin:12px 0}";
+  page.head.append(el("style", { textContent: css }));
+  // Mark the hidden words where they are. What has no place on the page (comments, invisible letters) goes to the end.
+  const flat = (t) => t.replace(/\s+/g, " ").trim(), all = [...page.body.querySelectorAll("*")];
+  for (const f of r.findings.filter((x) => x.text)) {
+    const spot = f.kind === "html_comment" ? null : all.find((n) => flat(n.textContent) === flat(f.text));
+    if (spot) spot.classList.add("xray-found");
+    else page.body.append(el("div", { className: "xray-found", textContent: `${KIND[f.kind] || f.kind}: ${f.text}` }));
+  }
+  return page.documentElement.outerHTML;
+}
+let shown = null;
+function showPaper() {
+  const on = $("reveal").getAttribute("aria-pressed") === "true";
+  $("human").srcdoc = withPictures(on ? revealed(shown) : shown.human_html, shown.pictures) + quietLinks;
+}
+$("reveal").onclick = () => { if (!shown) return; $("reveal").setAttribute("aria-pressed", $("reveal").getAttribute("aria-pressed") !== "true"); showPaper(); };
+$("source").onclick = () => {
+  const on = $("source").getAttribute("aria-pressed") !== "true";
+  $("source").setAttribute("aria-pressed", on);
+  $("raw-view").hidden = !on;
+  $("ai").hidden = on;
+  $("film-title").textContent = on ? "Raw source" : "What your AI reads";
+};
+
+function render(r, raw) {
+  shown = r;
+  $("reveal").setAttribute("aria-pressed", "false");
+  $("raw-view").textContent = raw.length > 200_000 ? `${raw.slice(0, 200_000)}\n\n[Only the first 200,000 characters are shown.]` : raw;
   $("work").setAttribute("aria-busy", "false");
   cleanText = r.sanitized;
   $("headers").replaceChildren(...Object.entries(r.headers).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
-  $("human").srcdoc = withPictures(r.human_html, r.pictures) + quietLinks;
+  showPaper();
   $("ai").replaceChildren(...film(r.segments, r.findings));
   $("ai").scrollTop = 0;
   $("film").classList.remove("scanning");
@@ -42,6 +79,8 @@ function render(r) {
   if (r.fonts.length) $("findings").append(el("li", {}, el("b", { textContent: "Brings its own font" }), `This email loads the font ${r.fonts.map((f) => `“${f}”`).join(", ")}. A font can draw other letters than the text holds, so you and your AI may read different words. Many normal newsletters do this too.`));
 
   renderScam(r);
+  $("details").hidden = true;
+  showCard($("short"), judge(forJudge(r)), { more: $("details"), about: [...Object.entries(r.headers).map(([k, v]) => `${k}: ${v}`), "", r.ai.headline, ...r.findings.map((f) => `- ${KIND[f.kind] || f.kind}: ${f.text || f.reason}`)] });
   showPictures(r.pictures);
   level = r.ai.level;
   tell("xray", "scan");

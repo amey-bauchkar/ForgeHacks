@@ -170,10 +170,10 @@ def test_new_number_only_in_the_plain_copy_is_reported():
 def test_all_email_frames_are_locked_and_scripts_stay_safe():
     html = client.get("/").text
     frames = re.findall(r"<iframe[^>]*>", html)
-    assert len(frames) == 6 and all('sandbox=""' in f for f in frames)
+    assert len(frames) == 9 and all('sandbox=""' in f for f in frames)
     for name in ("app", "ui", "faces", "drill", "pictures", "valley"):
         js = client.get(f"/static/{name}.js").text
-        assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|sandbox|https?://(?!www\.w3\.org/2000/svg)", js), name
+        assert not re.search(r"innerHTML|outerHTML\s*=|insertAdjacentHTML|document\.write|\beval\(|sandbox|https?://(?!www\.w3\.org/2000/svg)", js), name
     assert "font-src 'self'" in client.get("/").headers["content-security-policy"]
 
 

@@ -1,5 +1,7 @@
 // Picture check: shrink the email's own pictures in three simple ways, here in the browser. Nothing is loaded from the web.
 import { $, el } from "/static/ui.js";
+import { readCode } from "/static/message.js";
+import { link } from "/static/read.js";
 
 const WAYS = [["nearest", "Nearest"], ["bilinear", "Bilinear"], ["bicubic", "Bicubic"]];
 const cubic = (t) => { t = Math.abs(t); return t <= 1 ? 1.5 * t ** 3 - 2.5 * t * t + 1 : t < 2 ? -0.5 * t ** 3 + 2.5 * t * t - 4 * t + 2 : 0; };
@@ -50,7 +52,9 @@ async function card(p) {
       k.getContext("2d").putImageData(new ImageData(shrink(src, w, h, W, H, way), W, H), 0, 0);
     });
   };
-  const box = el("div", { className: "picture" }, el("figure", { className: "big" }, img, el("figcaption", { textContent: `Original: ${p.name}, ${w} × ${h} pixels` })));
+  const code = await readCode(p.data).catch(() => null), goes = code && link(code.trim());
+  const box = el("div", { className: "picture" }, el("figure", { className: "big" }, img, el("figcaption", { textContent: `Original: ${p.name}, ${w} × ${h} pixels` }),
+    code ? el("p", { className: "notice", textContent: goes ? `This picture holds a QR code. It opens ${goes.site}: ${code.slice(0, 300)}` : `This picture holds a QR code with this text: ${code.slice(0, 300)}` }) : null));
   if (!parts.length) { box.append(el("p", { textContent: "This picture is too small to shrink further." })); return box; }
   if (parts.includes(4)) size.value = 4;
   size.onchange = draw;
