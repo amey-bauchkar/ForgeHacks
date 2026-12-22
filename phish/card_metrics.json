@@ -1,0 +1,41 @@
+{
+ "phishing_nazario_unseen_half": {
+  "emails": 782,
+  "warned": 0.5921,
+  "stop": 0.156,
+  "not_enough_to_judge": 0.0243,
+  "levels": {
+   "danger": 122,
+   "none": 291,
+   "note": 9,
+   "unsure": 19,
+   "warning": 341
+  }
+ },
+ "normal_ceas": {
+  "emails": 17312,
+  "warned": 0.0359,
+  "stop": 0.0025,
+  "not_enough_to_judge": 0.0251,
+  "levels": {
+   "danger": 44,
+   "none": 16133,
+   "note": 122,
+   "unsure": 435,
+   "warning": 578
+  }
+ },
+ "spam_ceas": {
+  "emails": 21842,
+  "warned": 0.6413,
+  "stop": 0.0103,
+  "not_enough_to_judge": 0.0925,
+  "levels": {
+   "danger": 226,
+   "none": 5814,
+   "note": 1,
+   "unsure": 2020,
+   "warning": 13781
+  }
+ }
+}

@@ -24,4 +24,4 @@ The app needs no key, no database and no paid service. Any host that runs Python
 **Do not set `GROQ_API_KEY` on the host.** The public app never calls a model.
 
 Check the host's current free plan before you sign up, and do not enter a card for this.
-After it is online: open both tabs, press Play once, and paste a test email.
+After it is online: open every tab, press Play once, paste a test email, and try "Check a message or QR code".

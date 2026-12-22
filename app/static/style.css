@@ -73,7 +73,7 @@ main > section:focus { outline: none; box-shadow: none; }
 body[data-place=home] main { padding-bottom: 0; }
 .hero { max-width: 610px; color: #fff; }
 .hero h1 { font-size: clamp(2.5rem, 1.4rem + 4.2vw, 4.7rem); line-height: .95; text-shadow: 0 3px 0 #4a2d7a, 0 6px 26px #1b1440cc; }
-.hero > p:not(.hero-more, .hero-main) { font-size: 1.25rem; font-weight: 600; text-shadow: 0 1px 3px #1b1440, 0 0 22px #1b1440, 0 0 8px #1b1440; max-width: 34ch; margin-bottom: 1.1rem; }
+.hero > p:not(.hero-more, .hero-main) { font-size: 1.25rem; font-weight: 600; text-shadow: 0 1px 3px #1b1440, 0 0 22px #1b1440, 0 0 8px #1b1440; max-width: 34ch; margin-bottom: 1.1rem; text-wrap: pretty; }
 .hero-more { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.4rem 0 .6rem; }
 .link { font: 600 1rem var(--round); color: #fff; background: none; border: 0; padding: .3rem 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-shadow: 0 1px 6px #1b1440; }
 .story { position: fixed; inset: auto 0 0; z-index: 30; padding: 9rem var(--gutter) 2.2rem; background: linear-gradient(transparent, #1b1440e0 75%); color: #fff; }

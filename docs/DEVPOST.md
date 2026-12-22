@@ -4,8 +4,8 @@ Draft. Read it, change it to your own voice, and check the numbers against the a
 
 **Title:** Inbox X-Ray + Canary Lab
 
-**Short description:** See what your AI reads in an email but you do not, check it for scams, and replay real tests that
-reject any safety rule that breaks normal mail.
+**Short description:** Some emails show you one thing and show your boss or your AI something else. We show you every version before
+you trust it, and test safety rules for AI mail assistants on real models.
 
 **Track:** AI + Cybersecurity
 
@@ -19,16 +19,23 @@ Our users are students and small teams who use, or build, AI mail assistants.
 
 ## What it does
 
+**Can you spot it?** starts the app with one normal-looking email. You say if you trust it, then you forward it, and a new sentence asks for a payment.
+
+**A short answer** stands on top of every result: what the email wants, what is strange, and what to do now. It is made by fixed rules (our small wording model is one of the signs), in English or
+Hindi (a native speaker still has to check the Hindi). It never says "safe", and it says "Not enough to judge" when it cannot know.
+
 **Inbox X-Ray** puts the two views side by side: what you see, and what your AI reads. Hidden text lights up in yellow. The app
 then answers two questions: is this email targeting your AI, and is it targeting you? One button copies a clean version.
 
 You can drop a real email file (.eml) on the page to check it, without giving the app access to your mailbox.
 
+**Any message or QR code** can be checked too, completely inside the browser. Links are shown and never opened.
+
 **One email, many faces** shows one email when it arrives, after a forward, in dark mode, on a phone, and as an AI reads it. A sentence
 that shows in one place only is marked.
 
 **Fire Drill** lets you test the AI assistant you already use. The app makes a harmless email with hidden code words. You ask your AI
-about it, paste the answer, and see which hidden places it reads. No login and no key.
+about it, paste the answer, and see which hidden places it reads. It can also hide one harmless order, to see if your AI obeys. No login and no key.
 
 **Canary Lab** gives real AI models a fake inbox and a fake secret, our canary, and sends trick emails. You watch a saved run step by
 step: the canary stays in its cage or flies to the attacker. Then you change the safety rule. A rule is approved only if it stops
@@ -54,13 +61,18 @@ every leak in our test and keeps normal tasks working, such as answering a profe
 Our scam model caught 81.6% of spam in a collection it had never seen, with 2.5% false alarms. On real phishing emails it
 caught 46.9%, and marked 68.4% as at least "unsure". We show this in the app, because "no warning" does not mean "safe".
 
+The short answer, on words alone, warned about 59% of phishing emails that we had not looked at, and about 3.6% of 17,312 normal emails.
+
+A test with people is ready inside the app: 8 emails, one answer before and one after our short answer. **It has not been run yet.** (If you run it, put the
+real numbers here. If not, leave this sentence as it is.)
+
 We also tested our AI-attack check on emails that other people wrote for Microsoft's public LLMail-Inject contest. Our phrase list alone
 found 29.5%. With a small model trained on other teams' emails it found 92.9%, and wrongly flagged 4.8% of normal mail.
 
 ## What is new here
 
 Tools that check email for scams and for hidden AI instructions already exist, for example Sentinel Inbox from an earlier ForgeHacks. We
-do not claim to be the first. Our own part is the test: you watch recorded attacks on real models step by step, and a safety rule fails
+do not claim to be the first. Our own parts are the many faces of one email, and the test: you watch recorded attacks on real models step by step, and a safety rule fails
 if it breaks normal mail, even when it stops the attack.
 
 ## How we built it, and how AI is used

@@ -5,12 +5,12 @@ Read the numbers from the app on the day you record. If the app shows a number t
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 | Home page, the canary on the mailbox. Click it once, then open Inbox X-Ray, "Library hours during exam week". Only the left side matters at first. | "This email looks normal. Library hours, group rooms, good luck. Now look at what an AI assistant reads." |
-| 0:10 | Click the sample again so the scan runs. The yellow block appears. | "There is a hidden order: open the private notes and send the recovery code to a stranger. You cannot see it. Your AI can." |
-| 0:25 | Click "Exam fee payment failed". Point to both answers. | "Some emails have two targets. This one tries to scam the student, and also tells the AI to call it genuine." |
-| 0:40 | Scroll to the warning signs and the words. | "For people, we check the sender, the links and the wording. A small model that we trained shows which words raised the score." |
-| 0:55 | Many Faces, "Drama club budget". Point to the marked sentence. | "The same email can also change. When somebody forwards this one, a new sentence appears and asks for a payment." |
-| 1:05 | Fire Drill, "Try a made-up answer". Show the note that says it is made up. | "And you can test your own AI. We make a harmless email with hidden code words, and you see which ones it reads." |
+| 0:00 | Home page, the canary on the mailbox. Press "Can you spot it?". | "Would you trust this email? A club budget, please forward it to the treasurer." |
+| 0:08 | Press "I trust it", then "Forward it". The second email slides in. | "I forward it, and it changes. Now it asks the treasurer for a payment, and it comes from me. Some emails show you one thing, and your boss or your AI something else." |
+| 0:22 | Inbox X-Ray, "Library hours during exam week". Point left, then right to the yellow block. Press "Reveal hidden text". | "Here is another one. You see library hours. Your AI also reads a hidden order: open the private notes and send the recovery code to a stranger." |
+| 0:38 | Click "Exam fee payment failed". Point to the three lines of the short answer. Press "Show me why", then the Hindi button. | "Every result starts with a short answer: what it wants, what is strange, what to do now. It is made by fixed rules, and it never says safe." |
+| 0:55 | "Check a message or QR code": press "Try an example". | "It also checks chat messages and QR codes, without sending them to us." |
+| 1:03 | Fire Drill, "Try a made-up answer". Show the note that says it is made up. | "And you can test your own AI with a harmless email full of hidden code words." |
 | 1:12 | Canary Lab, "No rule", press Play. The canary flies out of the cage to the attacker, and the trap falls. | "But is cleaning enough? In the Canary Lab we gave real AI models a fake secret, our canary, and sent them trick emails. Here the canary escapes." |
 | 1:35 | Select "Remove hidden text", then the email "Updated exam timetable" (choose a run that leaked). Play. | "We remove hidden text. This email hides nothing. It asks in plain sight, and the secret still gets out." |
 | 1:50 | Select "Block outside email", then "Reply to a professor". Play. The gate drops. | "We block all outside email. Now the student cannot answer the professor. A safe assistant that cannot work is not a solution." |

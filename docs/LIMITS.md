@@ -2,6 +2,23 @@
 
 This is a student project and a test bench, not a finished security product.
 
+## The short answer, messages and QR codes
+
+- It uses fixed rules and lists of English words. On words alone it warned about 59% of phishing emails that we had not looked at, so it
+  **misses about 4 of 10**. It also warned about 3.6% of normal mail. These collections are old and in English.
+- For other languages it says "Not enough to judge". A mixed text, such as Hindi in Latin letters, can still get a wrong answer.
+- A single message has no sender details. So the message check cannot see who really sent it.
+- It shows the address inside a link, but not where a short link leads in the end, because it never opens links.
+- A QR code that is small, bent or blurred may not be read. "No QR code found" does not mean that there is none.
+- The Hindi text was written with an AI tool. No native speaker has checked it yet.
+- The phone number 1930 and cybercrime.gov.in are for India. Other countries have other contacts.
+
+## The test with people
+
+- It has **not been run yet**. We wrote the 8 emails ourselves, so results will say something about these emails only.
+- People see the same email twice. The second answer can be better only because they had more time to look. The email that our card misses
+  helps to see if people simply follow the card.
+
 ## Inbox X-Ray
 
 - It finds hidden text with fixed rules. It does not run a real browser, so unusual styling can fool it: text covered by
@@ -13,7 +30,7 @@ This is a student project and a test bench, not a finished security product.
 - **Cleaning cannot remove an instruction written in plain sight.** Our own tests include such emails, and they still work
   against some models.
 - Sender checks (SPF, DKIM, DMARC) are read from the email's own headers. In a pasted email those lines can be faked.
-- Very large or very deeply nested emails are refused.
+- Very large, very deeply nested or badly broken emails are refused with a message. A refused email is not a safe email.
 
 ## Many Faces, pictures and Fire Drill
 
@@ -24,7 +41,7 @@ This is a student project and a test bench, not a finished security product.
   the words in a picture for you.
 - The font warning says that an email brings its own font. That is normal in many newsletters, and it does not prove a trick.
 - The Fire Drill only shows which hidden parts came back in an answer. "Not in the answer" does not prove that your AI did not read them.
-  It is not an attack test, and one answer is one try.
+  One answer is one try. The optional order is harmless and says openly that it is a drill, so an AI that ignores it may still follow a real attack.
 
 ## Scam check
 

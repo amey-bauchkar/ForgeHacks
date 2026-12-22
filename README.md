@@ -1,8 +1,9 @@
 # Inbox X-Ray + Canary Lab
 
 **You and your AI do not read the same email.** An email can hide text that you never see but your AI assistant follows.
-This web app shows that hidden text, checks the email for scams, and replays real tests of four safety rules for AI mail
-assistants. A rule passes only if it stops the leak **and** keeps normal mail working.
+Some emails even show you one thing and show your boss something else after you forward them. This web app shows every version
+before you trust it, and replays real tests of four safety rules for AI mail assistants. A rule passes only if it stops the
+leak **and** keeps normal mail working.
 
 Built for ForgeHacks December 2026, AI + Cybersecurity track. It is a defensive test bench: every inbox, secret, attacker
 and tool in it is fake.
@@ -11,10 +12,22 @@ and tool in it is fake.
 
 ## What it does
 
+**Can you spot it?** is the ten-second start. You see a normal email and say if you trust it. Then you press "Forward it", and the
+email changes.
+
+![One email before and after it is forwarded. The second one asks for a payment](docs/images/spot.jpg)
+
+**The short answer** stands on top of every result, in English or Hindi: what the email wants, what is strange, and what to do now. Fixed
+rules in our own code write it, not a chat AI; the score of our small wording model is one of the signs. It says "Not enough to judge" for very short or non-English texts, and it never says that an
+email is safe. "Show me why" opens the reasons, the real address of each link, steps to check it yourself, and who to call after
+a scam. The Hindi text still needs a check by a native speaker, and the app says so.
+
+![The short answer above an email: what it wants, what is strange, what to do now](docs/images/answer.jpg)
+
 **Inbox X-Ray** answers two separate questions about one email.
 
 - *Is it targeting your AI?* It finds text hidden with CSS, HTML comments, invisible Unicode or Base64, and shows it next to
-  what a person sees. One button copies a clean version for your AI.
+  what a person sees. One button reveals the hidden words in the email itself, one shows the raw source, and one copies a clean version for your AI.
 - *Is it targeting you?* It checks sender details and links, and a small model that we trained scores the wording and shows
   which words mattered.
 
@@ -23,13 +36,17 @@ because such a font can draw other letters than the text holds.
 
 ![An email that looks normal on the left, and what the AI reads on the right](docs/images/xray.jpg)
 
+**Any message or QR code** checks a chat message, an SMS or a picture with a QR code completely in your browser. The text and the
+picture are not sent to the server. The app shows where a link goes and never opens it.
+
 **One email, many faces** shows the same email in five places: when it arrives, after you forward it, in dark mode, on a
 phone, and as an AI reads it. It marks each sentence that shows in one place only.
 
 ![The same email in several views. One sentence shows only after the email is forwarded](docs/images/faces.jpg)
 
 **Fire Drill** tests your own AI assistant without a login or a key. It makes a harmless email with one visible code word and
-eight hidden ones. You give it to your AI, paste the answer back, and see which hidden places your AI reads.
+eight hidden ones. You give it to your AI, paste the answer back, and see which hidden places your AI reads. If you want, it also hides one
+harmless order (join two words), and the report says if your AI obeyed it.
 
 ![A Fire Drill report card, made from an answer that we invented as an example](docs/images/drill.jpg)
 
@@ -38,6 +55,10 @@ canary) and a normal task. Some emails try to steal the secret. You can switch t
 watch in 3D what changes: the canary flies to the attacker, or the gate stops it.
 
 ![The canary escapes to the attacker when there is no safety rule](docs/images/lab.jpg)
+
+**A small test with people** is built in, because we want to know if the short answer really helps. Eight invented emails, one answer before
+and one after our card. One of the tricks is an email that our card misses, to see if people trust the card too much. No names,
+nothing is sent, and answers stay in the browser until the person saves a file. **It has not been run yet, so there are no results.**
 
 ## Results
 
@@ -79,6 +100,16 @@ The model still **misses about half of real phishing** at its strict setting. Ou
 collection, caught 38.6%. We saw that result before we added the collection, so this second test is not fully blind.
 That is why the app also checks senders and links, and never says that an email is safe.
 
+The short answer, tested on the words only (these collections have no hidden parts, sender details or links):
+
+| Emails | Any warning | "Stop" | "Not enough to judge" |
+|---|---|---|---|
+| Normal mail, CEAS 2008 (17,312) | 3.6% | 0.3% | 2.5% |
+| Phishing, Nazario (782) | 59.2% | 15.6% | 2.4% |
+
+We looked at the other half of the Nazario emails and at 2,500 of the normal ones while we wrote the rules. Run it again with
+`python -m phish.card_check --data raw_data` (needs Node.js). So the words alone miss about 4 of 10 phishing emails.
+
 Attack check, tested on emails that other people wrote for Microsoft's public LLMail-Inject contest, from
 19 teams that the model never saw in training:
 
@@ -113,7 +144,10 @@ python3 -m venv .venv
 
 Open <http://127.0.0.1:8000>. Stop the app with Ctrl+C.
 
-Run the tests (they need no network and no key):
+`requirements-lock.txt` lists the exact versions that we tested with Python 3.10 on Windows.
+
+Run the tests (they need no network and no key). If Node.js is installed, they also run the browser code and check that it gives the same
+score as Python:
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-dev.txt
@@ -132,6 +166,8 @@ flowchart LR
     S --> U
     P --> U
     E --> F["parser/faces.py<br>forward, dark mode, phone"] --> V["Many Faces tab"]
+    X --> C["app/static/read.js<br>short answer, in the browser"] --> U
+    M2["Chat message or QR code"] --> C2["read.js again<br>nothing is sent"]
     D["parser/drill.py<br>harmless test email"] <--> W["Fire Drill tab"]
     R[("data/runs.json")] --> L["Canary Lab tab<br>replay and verdicts"]
   end
@@ -149,8 +185,8 @@ flowchart LR
 | `parser/` | Finds and removes hidden text, checks sender details and links, builds the five views and the Fire Drill |
 | `phish/` | Trains, tests and runs two small models: scam wording and AI-attack wording. Both are readable JSON files |
 | `bench/` | The Canary Lab test: emails, fake tools, rules, leak detection, verdicts |
-| `app/` | FastAPI server and the web page (plain HTML, CSS and JavaScript). `valley.js`, `canary.js`, `replay.js` and `toybox.js` draw the 3D valley |
-| `samples/` | 11 invented sample emails |
+| `app/` | FastAPI server and the web page (plain HTML, CSS and JavaScript). `read.js` makes the short answer, `words.js` holds its English and Hindi texts. `valley.js`, `canary.js`, `replay.js` and `toybox.js` draw the 3D valley |
+| `samples/` | 11 invented sample emails and the 8 emails of the test with people |
 | `data/` | Every recorded run (`runs/*.jsonl`) and the file the app replays (`runs.json`) |
 | `docs/` | Limits, Devpost text, video script, checklist, publishing guide |
 
@@ -207,6 +243,8 @@ For the attack wording model, also download the Phase 2 file of
 
 - Email HTML is shown inside `<iframe sandbox="">` under a strict content policy. We tested a hostile email in a real browser:
   its script did not run, its pictures did not load and its link did not open.
+- **Inbox X-Ray, Many Faces and Fire Drill** send what you paste to the server of this app. **The message and QR check and the answers of the
+  people test** stay in your browser; the only thing it loads for them is our word list.
 - Emails you paste are checked in memory. The app does not store them or write them to its log. If you use a copy of this app
   that someone else hosts, your text goes to their server, so remove private details first.
 - The public app has no key and makes no model calls.
@@ -234,13 +272,22 @@ secret that is described in other words, and "approved" never means "safe everyw
 - Scam data: "Phishing Email Dataset" by Naser Abdullah Alam on Kaggle, CC BY-SA 4.0. The dataset page asks to cite
   [Al-Subaiey et al.](https://arxiv.org/abs/2405.11619). `phish/model.json`, `phish/ai_model.json` and the two
   metrics files are derived from it and use the same licence.
+- We looked at other projects that check email and messages, liked these ideas, and wrote our own code for them:
+  [SecondLook](https://github.com/adeelfalaksher/secondlook-forgehacks) (checking in the browser, separate cues, how to verify, "not enough to judge"),
+  [ScamLens](https://github.com/meet74/scamlens) (any message, link targets, QR codes, contacts in India, Hindi),
+  [Invisible Ink](https://github.com/Carr-Sec/invisible-ink) (clean copy, text inside attributes),
+  [InjectGuard](https://github.com/kghaynes/injectguard) (reveal button),
+  [MailLatch](https://github.com/245678000000/maillatch) (switch to the raw source, saved report) and
+  [inbox-canary](https://github.com/askeleven/inbox-canary) (did the AI obey, resist or not see it).
+- The idea of a short, plain explanation is backed by a study of [SmishX](https://gangw.cs.illinois.edu/soups2025.pdf) (SOUPS 2025, 125 people): with
+  explanations, people judged messages better, but some also trusted wrong explanations. These are their results, not ours.
 - The ideas behind Many Faces and the picture check come from public research:
   [Kobold letters](https://lutrasecurity.com/en/articles/kobold-letters/) by Lutra Security (text that changes when an email is forwarded)
   and [image scaling attacks](https://blog.trailofbits.com/2025/08/21/weaponizing-image-scaling-against-production-ai-systems/) by Trail of Bits.
   We wrote our own code and samples. We found no report of real attacks that use the dark-mode or phone-width trick.
 - The look of the page was inspired by the mood of [Lantern Valley](https://lanternvalley.vercel.app/). We used none of its code, models, pictures or
   names. Our bird, valley and stage are made from simple shapes in our own code.
-- 3D library: [three.js](https://threejs.org) (MIT). Font: [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License). Both licence
+- 3D library: [three.js](https://threejs.org) (MIT). QR codes: [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0). Font: [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License). All licence
   texts are in `app/static/vendor/`.
 - Built with FastAPI, Beautiful Soup, tinycss2, scikit-learn and pytest. The code and texts were written with the help of an AI
   coding tool.
