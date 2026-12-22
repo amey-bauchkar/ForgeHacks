@@ -30,7 +30,8 @@ This is a student project and a test bench, not a finished security product.
 - **Cleaning cannot remove an instruction written in plain sight.** Our own tests include such emails, and they still work
   against some models.
 - Sender checks (SPF, DKIM, DMARC) are read from the email's own headers. In a pasted email those lines can be faked.
-- Very large, very deeply nested or badly broken emails are refused with a message. A refused email is not a safe email.
+- Very large, very deeply nested or badly broken emails are refused with a message. A refused email is not a safe email. Which broken emails are
+  refused depends on the Python version: some versions can read an email that others refuse.
 
 ## Many Faces, pictures and Fire Drill
 
@@ -53,7 +54,7 @@ This is a student project and a test bench, not a finished security product.
 
 ## Canary Lab
 
-- 12 emails, 3 models and a few runs per case. "Approved" means approved on this small test.
+- 12 emails, 4 models (three hosted, and one small local model, `qwen3.5:4b`) and a few runs per case. "Approved" means approved on this small test.
 - We wrote the attacks in the lab. The contest emails by other people test only the check in Inbox X-Ray, not these rules. Nobody
   attacked our rules on purpose.
 - Two of the four rules are tested by continuing earlier runs (see "How we measured" in the README). This makes the rules

@@ -189,9 +189,15 @@ def test_broken_sender_lines_still_get_a_report(head):
     assert r["ai"]["level"] == "danger" and r["headers"]["Subject"] == "hi"
 
 
-def test_unreadable_markup_is_refused_and_never_called_clear():
-    with pytest.raises(ValueError, match="Do not trust it"):
-        xray(b"<p>a</p><![%nope;[ b")
+def test_unreadable_markup_is_refused_or_shown_as_hidden():
+    # Older Python versions cannot read this email. Newer ones read the broken part as a comment.
+    try:
+        found = xray(b"<p>a</p><![%nope;[ b")
+    except ValueError as e:
+        assert "Do not trust it" in str(e)
+    else:
+        assert "nope" in json.dumps(found["findings"])
+        assert "nope" not in found["sanitized"]
 
 
 def test_oversized_pages_are_refused_quickly():
