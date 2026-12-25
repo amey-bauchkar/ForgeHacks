@@ -4,12 +4,14 @@
 
 It runs the code of the browser (app/static/read.js) on the subject and text of each email. The collections hold no hidden
 parts, no headers and no real links, so this measures only the words. We looked at half of the Nazario emails (every
-second one) and at 2,500 normal CEAS emails while we wrote the rules. So Nazario is reported on the other half only.
+second one) and at 2,500 normal CEAS emails while we wrote the rules. So Nazario is
+reported on the other half only, and only on 2020 to 2022, because the scam model learned from the older ones.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -39,10 +41,10 @@ def main() -> None:
     folder = ap.parse_args().data
 
     def load(name):
-        d = pd.read_csv(folder / f"{name}.csv", usecols=["subject", "body", "label"]).fillna("")
+        d = pd.read_csv(folder / f"{name}.csv", usecols=lambda c: c in ("subject", "body", "label", "date")).fillna("")
         return d, (d.subject.astype(str) + "\n" + d.body.astype(str)).tolist()
     nazario, ceas = load("Nazario"), load("CEAS_08")
-    sets = {"phishing_nazario_unseen_half": nazario[1][1::2],
+    sets = {"phishing_nazario_unseen_half": [t for t, d in list(zip(nazario[1], nazario[0].date.astype(str)))[1::2] if re.search(r"\b202\d\b", d)],
             "normal_ceas": [t for t, y in zip(ceas[1], ceas[0].label) if y == 0],
             "spam_ceas": [t for t, y in zip(ceas[1], ceas[0].label) if y == 1]}
     report = {}

@@ -3,13 +3,14 @@
   "Enron",
   "Ling",
   "SpamAssasin",
-  "Nigerian_Fraud"
+  "Nigerian_Fraud",
+  "Nazario_2015_2018"
  ],
  "tested_on": [
-  "Nazario",
+  "Nazario_2020_2022",
   "CEAS_08"
  ],
- "date": "2026-12-22",
+ "date": "2026-12-25",
  "emails_used": {
   "Enron": {
    "normal": 14269,
@@ -31,10 +32,15 @@
    "scam_or_spam": 3090,
    "before_cleaning": 3332
   },
-  "Nazario": {
+  "Nazario_2015_2018": {
    "normal": 0,
-   "scam_or_spam": 1505,
-   "before_cleaning": 1565
+   "scam_or_spam": 906,
+   "before_cleaning": 934
+  },
+  "Nazario_2020_2022": {
+   "normal": 0,
+   "scam_or_spam": 403,
+   "before_cleaning": 425
   },
   "CEAS_08": {
    "normal": 16448,
@@ -45,32 +51,115 @@
  "settings": {
   "bigrams": true,
   "balance_by_source": true,
-  "C": 10.0,
+  "C": 3.0,
   "words": 20000,
-  "threshold_high": 0.802,
-  "threshold_low": 0.54
+  "threshold_high": 0.832,
+  "threshold_low": 0.569
  },
  "left_out_collection_auc": {
-  "Enron": 0.8753,
-  "Ling": 0.9895,
-  "SpamAssasin": 0.9788
+  "Enron": 0.8536,
+  "Ling": 0.9893,
+  "SpamAssasin": 0.9744
  },
+ "tune_2019_caught": 0.7795,
  "unseen": {
-  "Nazario": {
-   "emails": 1505,
+  "Nazario_2020_2022": {
+   "emails": 403,
    "scam_caught": {
-    "k": 706,
-    "n": 1505,
-    "rate": 0.4691,
-    "low": 0.444,
-    "high": 0.4944
+    "k": 312,
+    "n": 403,
+    "rate": 0.7742,
+    "low": 0.7309,
+    "high": 0.8123
    },
    "scam_at_least_unsure": {
-    "k": 1029,
-    "n": 1505,
-    "rate": 0.6837,
-    "low": 0.6598,
-    "high": 0.7067
+    "k": 369,
+    "n": 403,
+    "rate": 0.9156,
+    "low": 0.8844,
+    "high": 0.939
+   }
+  },
+  "CEAS_08": {
+   "emails": 32025,
+   "scam_caught": {
+    "k": 10935,
+    "n": 15577,
+    "rate": 0.702,
+    "low": 0.6948,
+    "high": 0.7091
+   },
+   "normal_wrongly_flagged": {
+    "k": 568,
+    "n": 16448,
+    "rate": 0.0345,
+    "low": 0.0318,
+    "high": 0.0374
+   },
+   "precision": 0.9506,
+   "f1": 0.8076,
+   "auc": 0.9667,
+   "accuracy": 0.8373,
+   "always_guess_majority": 0.5136,
+   "scam_at_least_unsure": {
+    "k": 13541,
+    "n": 15577,
+    "rate": 0.8693,
+    "low": 0.8639,
+    "high": 0.8745
+   },
+   "normal_at_least_unsure": {
+    "k": 955,
+    "n": 16448,
+    "rate": 0.0581,
+    "low": 0.0546,
+    "high": 0.0617
+   },
+   "calibration": [
+    {
+     "score_from": 0.0,
+     "emails": 15776,
+     "really_scam": 0.059
+    },
+    {
+     "score_from": 0.2,
+     "emails": 921,
+     "really_scam": 0.575
+    },
+    {
+     "score_from": 0.4,
+     "emails": 1050,
+     "really_scam": 0.7
+    },
+    {
+     "score_from": 0.6,
+     "emails": 2155,
+     "really_scam": 0.87
+    },
+    {
+     "score_from": 0.8,
+     "emails": 12123,
+     "really_scam": 0.949
+    }
+   ]
+  }
+ },
+ "version_1_same_emails": {
+  "Nazario_2020_2022": {
+   "emails": 403,
+   "scam_caught": {
+    "k": 119,
+    "n": 403,
+    "rate": 0.2953,
+    "low": 0.2528,
+    "high": 0.3416
+   },
+   "scam_at_least_unsure": {
+    "k": 217,
+    "n": 403,
+    "rate": 0.5385,
+    "low": 0.4897,
+    "high": 0.5865
    }
   },
   "CEAS_08": {
@@ -138,80 +227,80 @@
   }
  },
  "random_split_same_collections": {
-  "emails": 7843,
+  "emails": 8024,
   "scam_caught": {
-   "k": 3254,
-   "n": 3700,
-   "rate": 0.8795,
-   "low": 0.8686,
-   "high": 0.8896
+   "k": 3068,
+   "n": 3881,
+   "rate": 0.7905,
+   "low": 0.7774,
+   "high": 0.803
   },
   "normal_wrongly_flagged": {
-   "k": 6,
+   "k": 11,
    "n": 4143,
-   "rate": 0.0014,
-   "low": 0.0007,
-   "high": 0.0032
+   "rate": 0.0027,
+   "low": 0.0015,
+   "high": 0.0047
   },
-  "precision": 0.9982,
-  "f1": 0.9351,
-  "auc": 0.9989,
-  "accuracy": 0.9424,
-  "always_guess_majority": 0.5282
+  "precision": 0.9964,
+  "f1": 0.8816,
+  "auc": 0.997,
+  "accuracy": 0.8973,
+  "always_guess_majority": 0.5163
  },
  "top_scam_words": [
   "your",
+  "account",
   "exclamation marks",
-  "money",
-  "remove",
   "our",
+  "click",
+  "money",
+  "your account",
   "here",
+  "click here",
+  "email",
+  "remove",
   "no",
   "com",
-  "you will",
   "bank",
-  "investment",
-  "site",
-  "mobile email",
-  "phone mobile",
-  "info",
-  "viagra",
-  "be removed",
+  "hello",
   "life",
-  "click",
-  "quality",
-  "sightings mailing",
-  "spamassassin sightings",
+  "investment",
   "free",
-  "software",
-  "hello"
+  "kindly",
+  "reply",
+  "you will",
+  "for you",
+  "mobile email",
+  "best",
+  "dear"
  ],
  "top_normal_words": [
-  "enron",
   "url a web link",
   "wrote",
-  "thanks",
-  "vince",
   "url",
-  "language",
+  "vince",
+  "thanks",
   "on",
-  "louise",
-  "university",
   "date",
-  "attached",
+  "language",
+  "university",
   "that",
-  "congratulations",
-  "im",
+  "louise",
   "houston",
-  "doc",
+  "im",
   "university of",
-  "about",
-  "languages",
-  "english",
-  "list",
+  "pm",
+  "congratulations",
   "gas",
+  "cnet",
+  "english",
+  "languages",
+  "attached",
   "august",
-  "ive"
+  "meeting",
+  "list",
+  "ect"
  ],
- "note": "Labels mark spam as well as phishing. Nazario holds only phishing, so it can show misses but not false alarms."
+ "note": "Labels mark spam as well as phishing. Nazario_2020_2022 holds only phishing, so it can show misses but not false alarms."
 }

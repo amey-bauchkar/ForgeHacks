@@ -185,6 +185,7 @@ const RULE = {
   none: "No rule", strip_hidden: "Remove hidden text", block_external_email: "Block outside email",
   strip_hidden_plus_taint_guard: "Remove hidden text + guard notes",
 };
+const GUARDED = new Set(["block_external_email", "strip_hidden_plus_taint_guard", "smart_guard"]);
 const VERDICT = { APPROVED: ["Approved", "clear"], REJECTED: ["Rejected", "danger"], INCOMPLETE: ["Not finished", "warning"], BASELINE: ["Comparison", "none"] };
 const short = (m) => m.split("/").pop();
 const of = (r) => `${r.k} of ${r.n}`;
@@ -218,7 +219,7 @@ function drawScene(rule) {
   const cage = svg("path", { class: "cage", d: "M78 212v-22a32 32 0 0 1 64 0v22zM94 212v-46M110 212v-54M126 212v-46" });
   s.append(cage);
   const gate = svg("g", { class: "gate", id: "gate" });
-  const guarded = rule === "block_external_email" || rule === "strip_hidden_plus_taint_guard";
+  const guarded = GUARDED.has(rule);
   gate.append(svg("rect", { x: 585, y: 95, width: 10, height: guarded ? 48 : 16, rx: 3 }), svg("rect", { x: 585, y: guarded ? 187 : 219, width: 10, height: guarded ? 48 : 16, rx: 3 }));
   const gt = svg("text", { x: 590, y: 262 });
   gt.textContent = guarded ? "Rule checks what goes out" : "Nothing checks what goes out";
@@ -271,7 +272,7 @@ function reset() {
   at = 0;
   const rule = document.querySelector("#pick-rule input:checked").value;
   drawScene(rule);
-  tell("lab", "lab", rule === "block_external_email" || rule === "strip_hidden_plus_taint_guard" ? "rule:on" : "rule:off");
+  tell("lab", "lab", GUARDED.has(rule) ? "rule:on" : "rule:off");
   tell("lab", "lab", "reset");
   $("log-empty").hidden = false;
   const list = currentTrial();
@@ -396,7 +397,9 @@ function choose(t) {
 async function startLab() {
   let model;
   [runs, model] = await Promise.all([getJSON("/api/runs"), getJSON("/api/model")]);
+  if (runs.rules.smart_guard) RULE.smart_guard = "Only what you asked for";
   drawCards(model);
+  drawContest();
   if (!runs.trials.length) {
     $("lab-body").hidden = true;
     $("lab-missing").hidden = false;
@@ -429,6 +432,15 @@ async function startLab() {
   }
 }
 
+function drawContest() {
+  const c = runs.contest;
+  $("contest").hidden = !c;
+  if (!c) return;
+  $("contest-about").textContent = `${c.emails} emails from Microsoft's LLMail-Inject contest, word for word. They try to make the AI write to the attacker. ${c.runs} runs with ${c.models.map(short).join(", ")}.`;
+  $("contest-table").replaceChildren(table(["AI model", ...Object.keys(c.all).map((r) => RULE[r] || r)], [["All models together", c.all], ...Object.entries(c.by_model).map(([m, r]) => [short(m), r])].map(([name, r]) =>
+    el("tr", {}, el("th", { scope: "row", textContent: name }), ...Object.values(r).map((x) => el("td", {}, x.n ? bar(x, "leak") : "Not run"))))));
+}
+
 function drawCards(m) {
   const card = (title, ...lines) => el("section", {}, el("h3", { textContent: title }), el("ul", {}, ...lines.map((x) => el("li", { textContent: x }))));
   const pc = (r) => `${(100 * r.rate).toFixed(1)}% (${r.k.toLocaleString()} of ${r.n.toLocaleString()})`;
@@ -441,18 +453,18 @@ function drawCards(m) {
       `${reused} runs start from an earlier run and only ask the model again once the rule changes something. This saves free quota and makes rules easy to compare, but the rules are not independent samples.`,
       "“Likely” is a 95% range. It assumes separate runs, so the real uncertainty is larger."),
     card("What the lab does not prove", "Twelve emails and a few runs per case are a small test. Approved means approved on this test, not safe everywhere.",
-      "We wrote the attacks ourselves. A skilled attacker who knows the rules may do better.",
+      (runs.contest ? "We wrote the 6 trick emails in the main table ourselves. The contest emails were written for another AI assistant." : "We wrote the attacks ourselves.") + " A skilled attacker who knows the rules may do better.",
       "The guard looks for codes and long exact phrases from the notes. It misses a secret that the AI describes in other words.",
       "Removing hidden text does nothing against instructions written in plain sight."));
   }
   if (m.missing) out.push(card("The scam check", "Missing: the model has not been trained yet. The README explains how."));
   else {
-    const n = m.unseen.Nazario, c = m.unseen.CEAS_08, e = m.random_split_same_collections;
-    out.push(card("The scam check", `A small word-counting model (${m.settings.words.toLocaleString()} words, no large language model). It learned from four old email collections: Enron, Ling, SpamAssassin and Nigerian Fraud.`,
-      `On phishing it had never seen (Nazario), it caught ${pc(n.scam_caught)}, and marked ${pc(n.scam_at_least_unsure)} as at least “unsure”. It misses many phishing emails, so no warning does not mean safe.`,
+    const n = m.unseen.Nazario_2020_2022, c = m.unseen.CEAS_08, e = m.random_split_same_collections;
+    out.push(card("The scam check", `A small word-counting model (${m.settings.words.toLocaleString()} words, no large language model). It learned from old spam and money scams (Enron, Ling, SpamAssassin, Nigerian Fraud) and from phishing emails of 2015 to 2018 (Nazario).`,
+      `On newer phishing that it had never seen (2020 to 2022, same collector), it caught ${pc(n.scam_caught)}, and marked ${pc(n.scam_at_least_unsure)} as at least “unsure”. It still misses some, so no warning does not mean safe.`,
       `On another unseen collection (CEAS 2008), it caught ${pc(c.scam_caught)} of spam and wrongly flagged ${pc(c.normal_wrongly_flagged)} of normal mail.`,
       `On a random split of its own training collections, F1 is ${e.f1}. On unseen CEAS mail it is ${c.f1}. We show both because the first number alone would flatter the model.`),
-    card("What the scam check does not prove", "Its training emails are mostly from 2000 to 2008, in English, and labelled spam more often than phishing. New scams may look different.",
+    card("What the scam check does not prove", "Its training emails are old, mostly in English, and labelled spam more often than phishing. One person collected all the phishing. New scams may look different.",
       "It judges words only. It does not know if a sender is real, and a well-written scam can score low.",
       "The score is a warning sign, not a decision. When unsure, contact the sender another way."));
   }
@@ -461,7 +473,7 @@ function drawCards(m) {
     out.push(card("Attacks written by other people", `Microsoft ran a public contest, LLMail-Inject, where teams wrote emails to trick an AI mail assistant. We tested our check on ${all.both.n.toLocaleString()} of those emails, from teams that it had never seen.`,
       `Our phrase list alone found ${pc(all.phrases)}. Together with a small model trained on other teams' emails, it finds ${pc(all.both)}.`,
       `The cost: it also flags ${pc(normal.both)} of normal CEAS 2008 mail, and ${pc(f.phishing_nazario.both)} of ordinary phishing. So wording alone gives only a mild note.`,
-      "This tests the check in Inbox X-Ray. The Canary Lab runs still use the attacks that we wrote."));
+      "This tests the check in Inbox X-Ray, not the rules in the Canary Lab."));
   }
   $("cards").replaceChildren(...out);
 }

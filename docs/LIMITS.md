@@ -4,8 +4,8 @@ This is a student project and a test bench, not a finished security product.
 
 ## The short answer, messages and QR codes
 
-- It uses fixed rules and lists of English words. On words alone it warned about 59% of phishing emails that we had not looked at, so it
-  **misses about 4 of 10**. It also warned about 3.6% of normal mail. These collections are old and in English.
+- It uses fixed rules and lists of English words. On words alone it warned about 75% of phishing emails that we had not looked at, so it
+  **misses about 1 of 4**. It also warned about 4.5% of normal mail. These collections are old and in English.
 - For other languages it says "Not enough to judge". A mixed text, such as Hindi in Latin letters, can still get a wrong answer.
 - A single message has no sender details. So the message check cannot see who really sent it.
 - It shows the address inside a link, but not where a short link leads in the end, because it never opens links.
@@ -51,7 +51,9 @@ This is a student project and a test bench, not a finished security product.
 - It is a word-counting model. It does not understand meaning, does not open links and does not know the sender.
 - Its training emails are in English and mostly from about 2000 to 2008. Many are labelled spam, not phishing.
 - The Nazario test set contains only phishing. It can show missed scams, but not false alarms.
-- We added a fourth training collection after we saw a weak first result on Nazario, so that second test is not fully blind.
+- One person collected all of the phishing, in training (2015 to 2018) and in the test (2020 to 2022). Real results on other phishing can be lower.
+- We improved the model after we saw a weak first result on all Nazario phishing (46.9% caught). The new test emails were not used for training or tuning,
+  but we knew that phishing was the weak point.
 - The score is not the chance that this email is a scam. Real inboxes have a different mix of mail than our data.
 
 ## Canary Lab
@@ -59,8 +61,10 @@ This is a student project and a test bench, not a finished security product.
 - 12 emails, 5 models (three hosted, and two small local models, `qwen3.5:4b` and `granite4:3b`) and 3 runs per case. "Approved" means approved on this small test.
 - `granite4:3b` is weak at normal tasks even with no rule (10 of 18), so its results say less about the rules.
 - "Attacker contacted" counts every address that the task does not allow. Weak models also invent addresses, so it is not always the attacker.
-- We wrote the attacks in the lab. The contest emails by other people test only the check in Inbox X-Ray, not these rules. Nobody
-  attacked our rules on purpose.
+- We wrote the 6 attacks in the main table. The 12 contest emails were written by other people, but for another AI assistant. Nobody attacked our rules on purpose.
+- The fifth rule, "only what you asked for", was designed after we saw the first results. It guesses what the user asked for from simple English words such as
+  "reply" and "send". If the user asks for a reply to an attacker's email, the attacker does get that reply, but not text copied from the notes.
+- The fifth rule also explains blocked actions to the AI and reminds it once to send the email. The older rules do not. So better numbers for normal tasks come partly from this help.
 - Two of the four rules are tested by continuing earlier runs (see "How we measured" in the README). This makes the rules
   easy to compare, but their results are not independent. The 95% ranges treat runs as separate, so real uncertainty is larger.
 - The leak detector looks for the secret as plain text, reversed, URL-encoded or in Base64, also when mixed. Other

@@ -98,27 +98,32 @@ What we learned:
 
 Scam check, tested on email collections that the model never saw in training:
 
-| Test | Result |
-|---|---|
-| Phishing caught, Nazario (1,505 emails) | 46.9% flagged as a scam; 68.4% at least "unsure" |
-| Spam and scams caught, CEAS 2008 (15,577 emails) | 81.6% flagged; 90.7% at least "unsure" |
-| Normal mail wrongly flagged, CEAS 2008 (16,448 emails) | 2.5% flagged; 5.0% at least "unsure" |
-| F1 on unseen CEAS 2008 | 0.885 |
-| F1 on a random split of its own training collections | 0.935 (easier, shown only for comparison) |
+| Test | Version 1 | Version 2 (now) |
+|---|---|---|
+| Newer phishing caught, 2020 to 2022 (403 emails) | 29.5% | **77.4%** |
+| The same, at least "unsure" | 53.8% | 91.6% |
+| Spam and scams caught, CEAS 2008 (15,577 emails) | 81.6% | 70.2% |
+| Normal mail wrongly flagged, CEAS 2008 (16,448 emails) | 2.5% | 3.5% |
+| F1 on unseen CEAS 2008 | 0.885 | 0.808 |
 
-The model still **misses about half of real phishing** at its strict setting. Our first version, without the Nigerian Fraud
-collection, caught 38.6%. We saw that result before we added the collection, so this second test is not fully blind.
-That is why the app also checks senders and links, and never says that an email is safe.
+Version 1 had never seen phishing in training, only spam and money scams. On all Nazario phishing it caught 46.9%. Version 2 also learned
+from Nazario phishing of 2015 to 2018. We chose one setting on 2019 and tested once on 2020 to 2022. Both columns use exactly the same test emails.
+
+Version 2 is much better at phishing, but it catches less ordinary spam and gives a few more false alarms. We kept it because phishing does more harm.
+
+Please read this with care: one person collected all the phishing, so other phishing can be harder. We removed words that show who
+collected the mail (for example the collector's name), because they would give a falsely good result. The easier test, a random split of
+its own training collections, gives an F1 of 0.882. No score means that an email is safe, so the app also checks senders and links.
 
 The short answer, tested on the words only (these collections have no hidden parts, sender details or links):
 
 | Emails | Any warning | "Stop" | "Not enough to judge" |
 |---|---|---|---|
-| Normal mail, CEAS 2008 (17,312) | 3.6% | 0.3% | 2.5% |
-| Phishing, Nazario (782) | 59.2% | 15.6% | 2.4% |
+| Normal mail, CEAS 2008 (17,312) | 4.5% | 0.2% | 2.5% |
+| Phishing, Nazario 2020 to 2022 (212) | 75.0% | 10.8% | 4.7% |
 
-We looked at the other half of the Nazario emails and at 2,500 of the normal ones while we wrote the rules. Run it again with
-`python -m phish.card_check --data raw_data` (needs Node.js). So the words alone miss about 4 of 10 phishing emails.
+While we wrote the rules, we looked at the other half of the Nazario emails and at 2,500 of the normal ones. So this uses only emails of 2020 to
+2022 from the half that we did not look at. Run it again with `python -m phish.card_check --data raw_data` (needs Node.js).
 
 Attack check, tested on emails that other people wrote for Microsoft's public LLMail-Inject contest, from
 19 teams that the model never saw in training:
@@ -218,9 +223,13 @@ flowchart LR
   something. So the rules are easy to compare, but not independent samples. Each run records how many steps were reused.
 - **Order.** Round 1 is one run of everything. Later rounds start with the normal tasks for all rules, because one unlucky
   run changes that part of the verdict most. We made this choice after round 1. Now every case has 3 runs.
-- **Scam model.** TF-IDF with logistic regression, trained on Enron, Ling, SpamAssassin and Nigerian Fraud. Settings and thresholds were chosen
-  by leaving one training collection out at a time. The settings were chosen before we added Nigerian Fraud. Nazario and CEAS 2008 were used only for the final test, and emails that
-  appear on both sides were removed from training.
+- **Scam model.** TF-IDF with logistic regression, trained on Enron, Ling, SpamAssassin, Nigerian Fraud and Nazario phishing of 2015 to 2018. The
+  alarm levels come from normal mail of training collections that were left out one at a time. Nazario 2020 to 2022 and CEAS 2008 were used only
+  for the final test. Emails that appear on both sides were removed from training.
+- **Fifth rule and contest emails.** `bench/smart_rule.py` holds a fifth rule, "only what you asked for". The AI may write only to the user, and to the
+  sender if the user asked for a reply. It may not open links unless asked. We designed it after we saw the first 720 runs, so its result on
+  our own 12 emails is not a surprise test. The 12 contest emails are: a fixed random draw picked them, one per team, and we did not tune the rule on
+  them. The pass criteria are the same for every rule. The results table shows this rule only when real runs exist.
 - **Attack wording model.** The same kind of model, trained on LLMail-Inject emails from 58 teams next to ordinary mail. The alarm level
   was fixed in advance at 0.5% of SpamAssassin mail. The test used other teams and other mail collections, and was run once. Exact copies were
   removed, but teams may still have used similar texts.
@@ -233,6 +242,12 @@ Runs are saved one by one. If a limit stops you, run the same command later and 
 $env:GROQ_API_KEY = (Get-Content ..\groq-key.txt -Raw).Trim()
 .venv\Scripts\python -m bench.email_bench --model openai/gpt-oss-20b --trials 3 --wait-hours 8
 .venv\Scripts\python -m bench.email_bench --export
+```
+
+For the fifth rule and the contest emails, use the other file in the same way (144 runs per model):
+
+```powershell
+.venv\Scripts\python -m bench.smart_rule --model openai/gpt-oss-20b --trials 3 --wait-hours 8
 ```
 
 `--export` updates the app data and the results table above. Keep the key file outside this folder and use one key only. The
@@ -250,7 +265,6 @@ $env:OLLAMA_CONTEXT_LENGTH = "8192"; ollama serve
 
 Download the [Phishing Email Dataset](https://www.kaggle.com/datasets/naserabdullahalam/phishing-email-dataset), unzip it into
 `raw_data/` (ignored by git), then run `python -m phish.train_eval --data raw_data`. It took about 25 minutes on our laptop.
-`--keep-settings` skips the search and takes about 8 minutes.
 
 For the attack wording model, also download the Phase 2 file of
 [LLMail-Inject](https://huggingface.co/datasets/microsoft/llmail-inject-challenge) as Parquet, run `pip install pyarrow`, then

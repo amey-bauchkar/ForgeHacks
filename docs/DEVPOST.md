@@ -61,10 +61,11 @@ every leak in our test and keeps normal tasks working, such as answering a profe
 The combined rule (`strip_hidden_plus_taint_guard`) leaked nothing in 90 attack runs. Taken model by model, it is approved for 4 of the 5 models. It is
 rejected for the small `granite4:3b`, which is weak at normal tasks even with no rule, and so it is rejected for all models together.
 
-Our scam model caught 81.6% of spam in a collection it had never seen, with 2.5% false alarms. On real phishing emails it
-caught 46.9%, and marked 68.4% as at least "unsure". We show this in the app, because "no warning" does not mean "safe".
+Our scam model caught 77.4% of phishing emails from 2020 to 2022 that it had never seen (our first version: 29.5% on the same emails). In another
+unseen collection it caught 70.2% of spam, with 3.5% false alarms. That is a little worse than before for spam, which we accepted because phishing
+does more harm. One person collected all the phishing, so other phishing can be harder. The app always says that "no warning" does not mean "safe".
 
-The short answer, on words alone, warned about 59% of phishing emails that we had not looked at, and about 3.6% of 17,312 normal emails.
+The short answer, on words alone, warned about 75% of phishing emails from 2020 to 2022 that we had not looked at, and about 4.5% of 17,312 normal emails.
 
 A test with people is ready inside the app: 8 emails, one answer before and one after our short answer. So far only **2 people** took it.
 Right answers were 11 of 16 before our short answer and 12 of 16 after it. One answer changed to right and none to wrong. Nobody spotted the trick that

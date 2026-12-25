@@ -55,6 +55,6 @@ def test_model_file_is_plain_data_and_small():
 def test_metrics_keep_unseen_and_easy_results_apart():
     m = json.loads(METRICS.read_text(encoding="utf-8"))
     assert not set(m["trained_on"]) & set(m["tested_on"])
-    assert "normal_wrongly_flagged" not in m["unseen"]["Nazario"]      # it holds no normal mail
+    assert "normal_wrongly_flagged" not in m["unseen"]["Nazario_2020_2022"]      # it holds no normal mail
     for s in m["unseen"].values():
         assert s["scam_caught"]["k"] <= s["scam_at_least_unsure"]["k"] <= s["scam_caught"]["n"]

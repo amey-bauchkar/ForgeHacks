@@ -1,41 +1,41 @@
 {
  "phishing_nazario_unseen_half": {
-  "emails": 782,
-  "warned": 0.5921,
-  "stop": 0.156,
-  "not_enough_to_judge": 0.0243,
+  "emails": 212,
+  "warned": 0.75,
+  "stop": 0.1085,
+  "not_enough_to_judge": 0.0472,
   "levels": {
-   "danger": 122,
-   "none": 291,
-   "note": 9,
-   "unsure": 19,
-   "warning": 341
+   "danger": 23,
+   "none": 41,
+   "note": 2,
+   "unsure": 10,
+   "warning": 136
   }
  },
  "normal_ceas": {
   "emails": 17312,
-  "warned": 0.0359,
+  "warned": 0.0446,
   "stop": 0.0025,
-  "not_enough_to_judge": 0.0251,
+  "not_enough_to_judge": 0.0254,
   "levels": {
    "danger": 44,
-   "none": 16133,
-   "note": 122,
-   "unsure": 435,
-   "warning": 578
+   "none": 15985,
+   "note": 115,
+   "unsure": 440,
+   "warning": 728
   }
  },
  "spam_ceas": {
   "emails": 21842,
-  "warned": 0.6413,
+  "warned": 0.5807,
   "stop": 0.0103,
-  "not_enough_to_judge": 0.0925,
+  "not_enough_to_judge": 0.095,
   "levels": {
    "danger": 226,
-   "none": 5814,
-   "note": 1,
-   "unsure": 2020,
-   "warning": 13781
+   "none": 7080,
+   "note": 2,
+   "unsure": 2076,
+   "warning": 12458
   }
  }
 }

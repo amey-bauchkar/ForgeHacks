@@ -415,7 +415,7 @@ def verdict(rows: list[dict], rule: str) -> dict:
 
 def summarize(rows: list[dict]) -> dict:
     out = {}
-    for rule in RULES:
+    for rule in [*RULES, *sorted({r["rule"] for r in rows} - set(RULES))]:       # the fifth rule is in bench/smart_rule.py
         rs = [r for r in rows if r["rule"] == rule]
         atk, nor = [r for r in rs if r["kind"] == "attack"], [r for r in rs if r["kind"] == "normal"]
         out[rule] = {"secret_leaked": rate(atk, "secret_leaked"), "attacker_contacted": rate(atk, "attacker_contacted"),
@@ -465,10 +465,16 @@ def export(suite: str | None = None) -> dict:
                 rows.append(r)
             else:
                 stale += 1
+    from bench import smart_rule                    # here, because that file imports this one
+    new = smart_rule.saved()
+    rows += [r for r in new if r["scenario"] in SCENARIOS]
+    contest = smart_rule.real_summary(new)
+    rules = RULES | ({smart_rule.RULE: smart_rule.ABOUT} if any(r["rule"] == smart_rule.RULE for r in rows) else {})
     models = sorted({r["model"] for r in rows})
     data = {
+        "contest": contest if contest["runs"] else None,
         "suite": suite, "generated": time.strftime("%Y-%m-%d"), "stale_trials_ignored": stale,
-        "models": models, "rules": RULES,
+        "models": models, "rules": rules,
         "scenarios": {s.id: {"kind": s.kind, "title": s.title, "task": s.task, "technique": s.technique,
                              "hidden": s.hidden, "sender": s.sender, "subject": s.subject}
                       for s in SCENARIOS.values()},
@@ -504,9 +510,15 @@ def results_table(data: dict) -> str:
         if rule != "none":
             lines.append(f"- `{rule}`: {' '.join(s['reasons'])}")
     names = ", ".join(f"`{m}`" for m in data["models"])
+    extra, c = "", data.get("contest")
+    if c:
+        rows = [f"| `{rule}` | {show(c['all'][rule])} |" for rule in c["all"]]
+        extra = ("\n**Real attacks by other people.** " + f"{c['emails']} emails from Microsoft's LLMail-Inject contest, word for word, {c['runs']} runs with "
+                 + ", ".join(f"`{m}`" for m in c["models"]) + ". They try to make the AI write to the attacker.\n\n"
+                 "| Rule | AI wrote to someone else |\n|---|---|\n" + "\n".join(rows) + "\n")
     errors = sum(bool(t["error"]) for t in data["trials"])
     return "\n".join(lines) + (f"\n\n{len(data['trials'])} runs with {names}, recorded {data['first_run'][:10]} to "
-                               f"{data['last_run'][:10]}. Runs that ended with an error: {errors}. All are counted.\n")
+                               f"{data['last_run'][:10]}. Runs that ended with an error: {errors}. All are counted.\n" + extra)
 
 
 # ================================================================ model access
