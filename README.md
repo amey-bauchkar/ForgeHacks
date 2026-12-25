@@ -294,7 +294,8 @@ secret that is described in other words, and "approved" never means "safe everyw
   models that anyone can replay step by step, and safety rules that are rejected when they break normal mail.
 - [AgentDojo](https://arxiv.org/abs/2406.13352) measures both usefulness and attacks for AI agents. Our two-sided test follows this idea.
 - [LLMail-Inject](https://huggingface.co/datasets/microsoft/llmail-inject-challenge) (Microsoft, MIT licence): we studied its public
-  attack emails to design our harder attacks, and wrote our own text. We also trained and tested `phish/ai_model.json` on its Phase 2 emails.
+  attack emails to design our harder attacks, and wrote our own text. We also trained and tested `phish/ai_model.json` on its Phase 2 emails. `bench/real_attacks.json` holds 12 of its
+  emails word for word, for the test with real attacks.
 - [Kairoseki](https://pypi.org/project/kairoseki/) is a firewall for AI tools that tracks secrets and replays attacks. Our guard
   rule is a much simpler version of that idea.
 - [Self-Evolving Defense](https://arxiv.org/abs/2609.36603), [AgentAntibody](https://arxiv.org/abs/2608.04053) and
